@@ -134,7 +134,7 @@ have role-wide access. Invisible objects return 404.
 | Proposals | `GET,POST proposals`; `GET proposals/{id}`; `POST proposals/{id}/review`, `/pay` |
 | Policies | `GET policies`, `policies/{id}`, `/versions`, `/document` |
 | Payments | `GET payments`, `payments/{id}`; `POST payments/webhook/razorpay`; `POST payments/{id}/simulate-capture` (mock only); `GET refunds` |
-| Endorsements | `GET,POST endorsements`; `GET endorsements/{id}`; `POST endorsements/{id}/approve`, `/reject` |
+| Endorsements | `GET,POST endorsements`; `GET endorsements/{id}`; `POST endorsements/{id}/approve`, `/reject`, `/pay` |
 | Renewals | `GET renewals/due`; `POST renewals/{policy_id}/quote` |
 | Claims | `GET,POST claims`; `GET claims/{id}`; `POST claims/{id}/request-documents`, `/assign-surveyor`, `/survey`, `/approve`, `/reject`, `/settle`, `/close`, `/withdraw`; `GET,POST claims/{id}/documents`; `GET claims/{id}/documents/{doc_id}/download`; `POST claims/{id}/documents/{doc_id}/verify`; `GET claims/{id}/timeline`, `/history` |
 | Commissions | `GET,POST commissions/rules`; `GET commissions/entries`, `commissions/statements`; `POST commissions/statements/generate`, `commissions/statements/{id}/pay` |

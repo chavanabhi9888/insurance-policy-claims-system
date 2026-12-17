@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import Role
+from apps.commissions.catalogue import load_commission_rules
 from apps.products.catalogue import load_catalogue
 from tests.factories import CustomerFactory, UserFactory
 
@@ -27,6 +28,7 @@ def _clean_media():
 @pytest.fixture
 def catalogue(db):
     motor, health = load_catalogue()
+    load_commission_rules()
     return {"motor": motor, "health": health}
 
 

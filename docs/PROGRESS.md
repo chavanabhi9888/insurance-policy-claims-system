@@ -52,3 +52,15 @@ policy-then-claim row locks, authority limits, SLA timers, timeline and field-le
 - Uploads are never served by Nginx.
 
 **Not modelled:** third-party liability claims, cashless hospital flow, virus scanning of uploads.
+
+## Phase 4 — endorsements, renewals, commissions ✅
+**Done:** mid-term changes with pro-rata premium, underwriter approval, additional-premium payment or
+automatic refund; renewal reminders at 30/15/7 days, NCB carry-forward, expiry and lapse; commission
+accrual with clawback, monthly statements with TDS. 99 tests pass; stack re-verified.
+
+**Decisions**
+- Endorsements re-rate with the inception rate table and rating date, so only the change moves the price.
+- Commission excludes the third-party portion and accrues from the premium ledger (one entry per ledger row).
+- Reminders pick the tightest due bucket, so a missed Beat run catches up without duplicates.
+
+**Limitation:** once a renewal is issued the expiring policy is marked RENEWED and can no longer be endorsed.

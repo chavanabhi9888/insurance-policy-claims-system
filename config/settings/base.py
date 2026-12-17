@@ -1,6 +1,8 @@
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
+
 from .env import database_config, env_bool, env_int, env_list, env_str
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -19,6 +21,9 @@ LOCAL_APPS = [
     "apps.payments",
     "apps.policies",
     "apps.claims",
+    "apps.endorsements",
+    "apps.renewals",
+    "apps.commissions",
 ]
 
 INSTALLED_APPS = [
@@ -107,6 +112,18 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE: dict = {
     "reconcile-payments": {"task": "apps.payments.tasks.reconcile_payments", "schedule": 15 * 60},
     "claim-sla-breaches": {"task": "apps.claims.tasks.flag_sla_breaches", "schedule": 15 * 60},
+    "renewal-reminders": {
+        "task": "apps.renewals.tasks.send_renewal_reminders",
+        "schedule": crontab(hour=9, minute=0),
+    },
+    "policy-expiries": {
+        "task": "apps.renewals.tasks.process_expiries",
+        "schedule": crontab(hour=0, minute=15),
+    },
+    "commission-statements": {
+        "task": "apps.commissions.tasks.generate_monthly_statements",
+        "schedule": crontab(day_of_month=1, hour=2, minute=0),
+    },
 }
 
 KAFKA_BOOTSTRAP_SERVERS = env_list("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
@@ -186,6 +203,7 @@ RAZORPAY_WEBHOOK_SECRET = env_str("RAZORPAY_WEBHOOK_SECRET")
 # The mock gateway takes no real money, so it must be opted into outside dev and test.
 PAYMENTS_ALLOW_MOCK = env_bool("PAYMENTS_ALLOW_MOCK", False)
 PAYMENTS_ALLOW_SIMULATION = False
+COMMISSION_TDS_PERCENT = env_str("COMMISSION_TDS_PERCENT", "5")
 
 # Hours a claim may sit in each state before it breaches SLA.
 CLAIM_SLA_HOURS = {

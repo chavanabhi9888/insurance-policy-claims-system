@@ -12,6 +12,9 @@ api_v1 = [
     path("", include("apps.payments.urls")),
     path("", include("apps.notifications.urls")),
     path("", include("apps.claims.urls")),
+    path("", include("apps.endorsements.urls")),
+    path("", include("apps.renewals.urls")),
+    path("", include("apps.commissions.urls")),
 ]
 
 urlpatterns = [

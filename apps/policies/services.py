@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import KYCStatus
+from apps.commissions import services as commission_services
 from apps.common.access import grant_view
 from apps.common.dates import add_years
 from apps.common.exceptions import ConflictError, DomainError
@@ -14,6 +15,7 @@ from apps.payments.handlers import FulfilmentError
 from apps.payments.models import Payment, PaymentPurpose
 from apps.products.models import ProductLine
 from apps.quotes.models import Quote, QuoteStatus
+from apps.renewals import eligibility
 
 from .models import Policy, PolicyStatus, PolicyVersion, PremiumKind, PremiumLedger, Proposal, ProposalStatus
 from .underwriting import referral_reason
@@ -43,6 +45,8 @@ def create_proposal(*, quote: Quote, start_date: date, nominee_name: str, nomine
         raise DomainError(
             f"Start date must be between today and {MAX_ADVANCE_DAYS} days ahead.", code="invalid_start_date"
         )
+    if quote.previous_policy_id:
+        eligibility.check_renewal_quote(quote, start_date)
     if quote.product.line == ProductLine.MOTOR:
         registration = normalise_registration(quote.inputs["registration_number"])
         overlapping = Policy.objects.filter(
@@ -109,6 +113,11 @@ def issue_policy(proposal: Proposal) -> Policy:
     from .tasks import generate_policy_document
 
     quote = Quote.objects.select_related("product").get(pk=proposal.quote_id)
+    previous = None
+    if quote.previous_policy_id:
+        previous = Policy.objects.select_for_update().get(pk=quote.previous_policy_id)
+        if previous.status not in (PolicyStatus.ACTIVE, PolicyStatus.EXPIRED):
+            raise FulfilmentError("The expiring policy can no longer be renewed")
     today = timezone.localdate()
     start = max(proposal.start_date, today)
     line = quote.product.line
@@ -121,6 +130,7 @@ def issue_policy(proposal: Proposal) -> Policy:
         product=quote.product,
         customer=proposal.customer,
         agent=proposal.agent,
+        previous_policy=previous,
         start_date=start,
         end_date=add_years(start, 1) - timedelta(days=1),
         vehicle_registration=registration,
@@ -137,9 +147,18 @@ def issue_policy(proposal: Proposal) -> Policy:
         sum_insured=quote.sum_insured,
         net_premium=quote.net_premium,
         total_premium=quote.total_premium,
-        reason="Issuance",
+        reason="Renewal" if previous else "Issuance",
     )
-    book_premium(policy, PremiumKind.NEW, quote.net_premium, quote.tax_amount)
+    if previous:
+        previous.status = PolicyStatus.RENEWED
+        previous.save(update_fields=["status", "updated_at"])
+    book_premium(
+        policy,
+        PremiumKind.RENEWAL if previous else PremiumKind.NEW,
+        quote.net_premium,
+        quote.tax_amount,
+        commissionable=commission_services.commissionable_premium(quote.breakdown),
+    )
     proposal.status = ProposalStatus.ISSUED
     proposal.save(update_fields=["status", "updated_at"])
     grant_view(policy, policy.customer, policy.agent)
@@ -147,11 +166,14 @@ def issue_policy(proposal: Proposal) -> Policy:
     return policy
 
 
-def book_premium(policy: Policy, kind: str, net, tax) -> PremiumLedger:
-    return PremiumLedger.objects.create(
+def book_premium(policy: Policy, kind: str, net, tax, *, commissionable=None) -> PremiumLedger:
+    """Record written premium and accrue commission on it in the same transaction."""
+    entry = PremiumLedger.objects.create(
         policy=policy,
         kind=kind,
         net_amount=to_money(net),
         tax_amount=to_money(tax),
         written_on=timezone.localdate(),
     )
+    commission_services.accrue(entry, to_money(net if commissionable is None else commissionable))
+    return entry

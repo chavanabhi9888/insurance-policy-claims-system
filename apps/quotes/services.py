@@ -32,10 +32,13 @@ def resolve_customer(actor: User, customer_email: str | None) -> tuple[User, Use
 
 
 @transaction.atomic
-def create_quote(*, product: Product, customer: User, agent: User | None, inputs: dict) -> Quote:
+def create_quote(
+    *, product: Product, customer: User, agent: User | None, inputs: dict, as_of=None, previous_policy=None
+) -> Quote:
     today = timezone.localdate()
     table = product_selectors.current_rate_table(product, today)
-    result = rating.rate(product, table, inputs, today)
+    rated_on = as_of or today  # renewals are rated as at the start of the new cover
+    result = rating.rate(product, table, inputs, rated_on)
     quote = Quote.objects.create(
         number=next_number("QTE"),
         product=product,
@@ -48,7 +51,8 @@ def create_quote(*, product: Product, customer: User, agent: User | None, inputs
         net_premium=result.net_premium,
         tax_amount=result.tax_amount,
         total_premium=result.total_premium,
-        rated_on=today,
+        rated_on=rated_on,
+        previous_policy=previous_policy,
         valid_until=today + timedelta(days=settings.QUOTE_VALIDITY_DAYS),
     )
     grant_view(quote, customer, agent)

@@ -18,6 +18,9 @@ class Quote(TimeStampedModel):
     agent = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="sold_quotes"
     )
+    previous_policy = models.ForeignKey(
+        "policies.Policy", on_delete=models.PROTECT, null=True, blank=True, related_name="renewal_quotes"
+    )
     status = models.CharField(max_length=10, choices=QuoteStatus.choices, default=QuoteStatus.OPEN)
     inputs = models.JSONField()
     breakdown = models.JSONField()
