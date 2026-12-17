@@ -12,6 +12,7 @@ from apps.claims.models import Claim, ClaimStatus
 from apps.claims.tasks import flag_sla_breaches
 from apps.common.exceptions import ConflictError, DomainError, ForbiddenError
 from apps.notifications.models import Notification
+from apps.policies.models import Policy
 from tests import helpers
 from tests.factories import UserFactory
 
@@ -21,6 +22,19 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def policy(catalogue, customer, agent, motor_inputs):
     return helpers.issue(customer, catalogue["motor"], motor_inputs, agent=agent)
+
+
+def two_claims_on_different_days(policy, amount="50000"):
+    """Same-day claims on one policy are (rightly) held as duplicates, so separate them."""
+    start = policy.start_date - timedelta(days=5)
+    Policy.objects.filter(pk=policy.pk).update(start_date=start)
+    policy.versions.update(effective_from=start)
+    policy.refresh_from_db()
+    today = timezone.localdate()
+    return [
+        helpers.make_claim(policy, amount=amount, incident_date=day)
+        for day in (today, today - timedelta(days=1))
+    ]
 
 
 def test_motor_deductions_and_cap():
@@ -164,7 +178,7 @@ def test_authority_limit(policy, officer, surveyor, underwriter, settings):
 
 def test_payout_reference_cannot_be_reused(policy, officer, surveyor):
     first, second = (
-        helpers.advance_to_assessment(helpers.make_claim(policy), officer, surveyor) for _ in range(2)
+        helpers.advance_to_assessment(c, officer, surveyor) for c in two_claims_on_different_days(policy)
     )
     for claim in (first, second):
         services.approve_claim(claim=claim, actor=officer)
@@ -232,10 +246,8 @@ def _race(*calls):
 @pytest.mark.django_db(transaction=True)
 def test_concurrent_approvals_cannot_exceed_sum_insured(policy, officer, surveyor, underwriter):
     claims = [
-        helpers.advance_to_assessment(
-            helpers.make_claim(policy, amount="400000"), officer, surveyor, estimate="400000"
-        )
-        for _ in range(2)
+        helpers.advance_to_assessment(c, officer, surveyor, estimate="400000")
+        for c in two_claims_on_different_days(policy, amount="400000")
     ]
     amount = Decimal("399000")  # each fits alone in the 560000 IDV, both together do not
     outcomes = _race(

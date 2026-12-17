@@ -8,6 +8,7 @@ from apps.accounts.models import Role, User
 from apps.common.access import grant_view
 from apps.common.exceptions import DomainError, ForbiddenError
 from apps.common.numbering import next_number
+from apps.events.services import publish_event
 from apps.products import selectors as product_selectors
 from apps.products.models import Product
 
@@ -56,4 +57,14 @@ def create_quote(
         valid_until=today + timedelta(days=settings.QUOTE_VALIDITY_DAYS),
     )
     grant_view(quote, customer, agent)
+    publish_event(
+        "quote_created",
+        key=quote.number,
+        data={
+            "quote": quote.number,
+            "product": product.code,
+            "total_premium": str(quote.total_premium),
+            "renewal": previous_policy is not None,
+        },
+    )
     return quote

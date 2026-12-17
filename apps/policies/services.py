@@ -10,6 +10,7 @@ from apps.common.dates import add_years
 from apps.common.exceptions import ConflictError, DomainError
 from apps.common.money import to_money
 from apps.common.numbering import next_number
+from apps.events.services import publish_event
 from apps.payments import services as payment_services
 from apps.payments.handlers import FulfilmentError
 from apps.payments.models import Payment, PaymentPurpose
@@ -162,6 +163,18 @@ def issue_policy(proposal: Proposal) -> Policy:
     proposal.status = ProposalStatus.ISSUED
     proposal.save(update_fields=["status", "updated_at"])
     grant_view(policy, policy.customer, policy.agent)
+    publish_event(
+        "policy_issued",
+        key=policy.number,
+        data={
+            "policy": policy.number,
+            "product": policy.product.code,
+            "start": str(policy.start_date),
+            "end": str(policy.end_date),
+            "net_premium": str(policy.net_premium),
+            "renewal": previous is not None,
+        },
+    )
     transaction.on_commit(lambda: generate_policy_document.delay(version.pk, notify_customer=True))
     return policy
 

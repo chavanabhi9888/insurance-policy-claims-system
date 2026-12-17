@@ -11,6 +11,7 @@ from apps.common.access import grant_view
 from apps.common.exceptions import ConflictError, DomainError
 from apps.common.money import ZERO
 from apps.common.numbering import next_number
+from apps.events.services import publish_event
 from apps.notifications.services import notify
 from apps.payments import services as payment_services
 from apps.payments.handlers import FulfilmentError
@@ -172,6 +173,16 @@ def apply_endorsement(endorsement: Endorsement) -> PolicyVersion:
         policy.customer,
         "endorsement_applied",
         {"number": endorsement.number, "policy": policy.number, "effective": endorsement.effective_date},
+    )
+    publish_event(
+        "endorsement_done",
+        key=policy.number,
+        data={
+            "endorsement": endorsement.number,
+            "policy": policy.number,
+            "version": version.version,
+            "premium_delta": str(endorsement.premium_delta_total),
+        },
     )
     transaction.on_commit(lambda: generate_policy_document.delay(version.pk))
     return version

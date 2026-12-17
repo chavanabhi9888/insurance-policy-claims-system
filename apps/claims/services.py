@@ -17,6 +17,9 @@ from apps.common.access import grant_view, revoke_view
 from apps.common.exceptions import ConflictError, DomainError, ForbiddenError
 from apps.common.money import ZERO, to_money
 from apps.common.numbering import next_number
+from apps.events.services import publish_event
+from apps.fraud import services as fraud
+from apps.fraud.tasks import screen_claim
 from apps.notifications.services import notify
 from apps.policies.models import Policy, PolicyStatus
 
@@ -96,6 +99,17 @@ def register_claim(
     )
     ClaimEvent.objects.create(claim=claim, to_status=claim.status, actor=actor, note="Claim registered")
     grant_view(claim, policy.customer, policy.agent)
+    publish_event(
+        "claim_registered",
+        key=claim.number,
+        data={
+            "claim": claim.number,
+            "policy": policy.number,
+            "claimed_amount": str(claim.claimed_amount),
+            "incident_date": str(claim.incident_date),
+        },
+    )
+    transaction.on_commit(lambda: screen_claim.delay(claim.pk))
     notify(policy.customer, "claim_status", {"number": claim.number, "status": claim.get_status_display()})
     return claim
 
@@ -206,6 +220,16 @@ def approve_claim(*, claim: Claim, actor: User, amount: Decimal | None = None, n
             details={"missing": unverified},
         )
 
+    # Screen again inside the lock so an approval can never outrun the background task.
+    fraud.screen(claim)
+    held = fraud.blocking_flags(claim)
+    if held:
+        raise ConflictError(
+            "Open high-severity fraud flags must be cleared first.",
+            code="fraud_hold",
+            details={"rules": held},
+        )
+
     limit = payable_limit(claim)
     amount = limit if amount is None else to_money(amount)
     if amount <= 0:
@@ -231,7 +255,13 @@ def settle_claim(*, claim: Claim, actor: User, payout_reference: str) -> Claim:
     claim = _lock(claim)
     if Claim.objects.filter(payout_reference=payout_reference).exists():
         raise ConflictError("This payout reference is already used.", code="duplicate_payout_reference")
-    return _apply(claim, actor, f"Paid: {payout_reference}", "settle", payout_reference, timezone.now())
+    claim = _apply(claim, actor, f"Paid: {payout_reference}", "settle", payout_reference, timezone.now())
+    publish_event(
+        "claim_settled",
+        key=claim.number,
+        data={"claim": claim.number, "policy": claim.policy.number, "amount": str(claim.settled_amount)},
+    )
+    return claim
 
 
 @transaction.atomic

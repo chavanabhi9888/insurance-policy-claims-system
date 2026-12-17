@@ -64,3 +64,12 @@ accrual with clawback, monthly statements with TDS. 99 tests pass; stack re-veri
 - Reminders pick the tightest due bucket, so a missed Beat run catches up without duplicates.
 
 **Limitation:** once a renewal is issued the expiring policy is marked RENEWED and can no longer be endorsed.
+
+## Phase 5 — fraud, events, reports ✅
+**Done:** four red-flag rules with review workflow (open high-severity flags block approval), transactional
+outbox with Kafka relay, GWP / loss ratio / claims TAT / renewal ratio reports, N+1 guard tests, seed
+command. 118 tests pass. End-to-end smoke on the real stack: seed, login, reports, PDF download,
+events visible in Kafka topics, notifications sent by the worker.
+
+**Changed during this phase:** two Phase 3 tests filed two same-day claims on one policy, which the new
+duplicate rule correctly holds. The tests now use different incident dates.

@@ -24,6 +24,9 @@ LOCAL_APPS = [
     "apps.endorsements",
     "apps.renewals",
     "apps.commissions",
+    "apps.events",
+    "apps.fraud",
+    "apps.reports",
 ]
 
 INSTALLED_APPS = [
@@ -109,8 +112,10 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_TIME_LIMIT = 120
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False  # keep the JSON formatter in workers
 CELERY_BEAT_SCHEDULE: dict = {
     "reconcile-payments": {"task": "apps.payments.tasks.reconcile_payments", "schedule": 15 * 60},
+    "outbox-relay": {"task": "apps.events.tasks.relay_outbox", "schedule": 10.0},
     "claim-sla-breaches": {"task": "apps.claims.tasks.flag_sla_breaches", "schedule": 15 * 60},
     "renewal-reminders": {
         "task": "apps.renewals.tasks.send_renewal_reminders",
@@ -204,6 +209,10 @@ RAZORPAY_WEBHOOK_SECRET = env_str("RAZORPAY_WEBHOOK_SECRET")
 PAYMENTS_ALLOW_MOCK = env_bool("PAYMENTS_ALLOW_MOCK", False)
 PAYMENTS_ALLOW_SIMULATION = False
 COMMISSION_TDS_PERCENT = env_str("COMMISSION_TDS_PERCENT", "5")
+
+FRAUD_EARLY_CLAIM_DAYS = env_int("FRAUD_EARLY_CLAIM_DAYS", 30)
+FRAUD_REPEAT_PROVIDER_CLAIMS = env_int("FRAUD_REPEAT_PROVIDER_CLAIMS", 3)
+FRAUD_FREQUENT_CLAIMS_PER_YEAR = env_int("FRAUD_FREQUENT_CLAIMS_PER_YEAR", 3)
 
 # Hours a claim may sit in each state before it breaches SLA.
 CLAIM_SLA_HOURS = {
