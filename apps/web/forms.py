@@ -7,6 +7,14 @@ from apps.accounts.models import aadhaar_last4_validator, pincode_validator
 from apps.claims.models import DocumentType
 
 DATE = forms.DateInput(attrs={"type": "date"})
+
+
+def _text(**attrs):
+    """A text box with browser hints: autofill, mobile keyboard, example."""
+    return forms.TextInput(attrs=attrs)
+
+
+EMAIL = forms.EmailInput(attrs={"autocomplete": "email"})
 ADDONS = {
     "motor": [
         ("ZERO_DEP", "Zero depreciation"),
@@ -18,24 +26,45 @@ ADDONS = {
 
 
 class LoginForm(forms.Form):
-    email = forms.EmailField()
-    password = forms.CharField(widget=forms.PasswordInput)
+    email = forms.EmailField(widget=EMAIL)
+    password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
 
 
 class RegisterForm(forms.Form):
-    full_name = forms.CharField(max_length=150, label="Your name")
-    email = forms.EmailField()
-    phone = forms.CharField(max_length=15, required=False, label="Mobile number")
-    password = forms.CharField(widget=forms.PasswordInput, help_text="At least 10 characters.")
+    full_name = forms.CharField(max_length=150, label="Your name", widget=_text(autocomplete="name"))
+    email = forms.EmailField(widget=EMAIL)
+    phone = forms.CharField(
+        max_length=15,
+        required=False,
+        label="Mobile number",
+        widget=_text(autocomplete="tel", inputmode="tel"),
+    )
+    password = forms.CharField(
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="At least 10 characters.",
+    )
 
 
 class KYCForm(forms.Form):
-    pan = forms.RegexField(r"^[A-Za-z]{5}[0-9]{4}[A-Za-z]$", label="PAN", help_text="Like ABCDE1234F")
-    aadhaar_last4 = forms.CharField(label="Last 4 digits of Aadhaar", validators=[aadhaar_last4_validator])
+    pan = forms.RegexField(
+        r"^[A-Za-z]{5}[0-9]{4}[A-Za-z]$",
+        label="PAN",
+        help_text="Like ABCDE1234F",
+        widget=_text(**{"class": "upper", "maxlength": 10}),
+    )
+    aadhaar_last4 = forms.CharField(
+        label="Last 4 digits of Aadhaar",
+        validators=[aadhaar_last4_validator],
+        widget=_text(inputmode="numeric", maxlength=4),
+    )
     date_of_birth = forms.DateField(widget=DATE)
-    address = forms.CharField(max_length=255)
+    address = forms.CharField(max_length=255, widget=_text(autocomplete="street-address"))
     city = forms.CharField(max_length=80)
-    pincode = forms.CharField(label="PIN code", validators=[pincode_validator])
+    pincode = forms.CharField(
+        label="PIN code",
+        validators=[pincode_validator],
+        widget=_text(inputmode="numeric", maxlength=6, autocomplete="postal-code"),
+    )
 
 
 class _QuoteForm(forms.Form):
@@ -49,7 +78,10 @@ class _QuoteForm(forms.Form):
 
 class MotorQuoteForm(_QuoteForm):
     registration_number = forms.RegexField(
-        r"^[A-Za-z]{2}[0-9]{1,2}[A-Za-z]{0,3}[0-9]{4}$", label="Vehicle number", help_text="Like MH12AB1234"
+        r"^[A-Za-z]{2}[0-9]{1,2}[A-Za-z]{0,3}[0-9]{4}$",
+        label="Vehicle number",
+        help_text="Like MH12AB1234",
+        widget=_text(**{"class": "upper"}),
     )
     make_model = forms.CharField(max_length=80, label="Make and model")
     ex_showroom_price = forms.DecimalField(min_value=50000, decimal_places=2, label="Price when new (₹)")

@@ -1,4 +1,6 @@
 {% extends "web/base.html" %}
+{% block title %}Claim {{ claim.number }}{% endblock %}
 {% block content %}
+<a class="crumb" href="{% url 'web:claims' %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Claims</a>
 <div id="claim">{% include "web/partials/claim_body.html" %}</div>
 {% endblock %}

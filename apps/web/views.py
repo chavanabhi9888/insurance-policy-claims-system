@@ -105,7 +105,10 @@ def logout_view(request):
 def home(request):
     user = request.user
     if user.role == Role.ADMIN or user.is_superuser:
-        return render(request, "web/home_executive.html", {"summary": executive_summary()})
+        summary = executive_summary()
+        # the gauge runs from 0% to 200%, so break-even sits in the middle
+        meter = min(float(summary["loss_ratio"] or 0) / 2, 100)
+        return render(request, "web/home_executive.html", {"summary": summary, "meter": round(meter, 1)})
     if user.role == Role.SURVEYOR:
         return redirect("web:claims")
     if user.role == Role.CLAIMS_OFFICER:
@@ -261,6 +264,8 @@ def policy_detail(request, pk):
         policy.status in (PolicyStatus.ACTIVE, PolicyStatus.EXPIRED)
         and days_left <= renewal_rules.RENEWAL_WINDOW_DAYS
     )
+    term = max((policy.end_date - policy.start_date).days, 1)
+    used = (timezone.localdate() - policy.start_date).days
     offered = policy.product.addons.filter(is_active=True)
     covered = version.inputs.get("addons", [])
     return render(
@@ -270,6 +275,7 @@ def policy_detail(request, pk):
             "policy": policy,
             "version": version,
             "days_left": days_left,
+            "term_percent": min(max(used * 100 // term, 0), 100),
             "renewable": renewable and request.user.role in SELLERS,
             "can_change": policy.status == PolicyStatus.ACTIVE and request.user.role in SELLERS,
             "can_claim": policy.status != PolicyStatus.CANCELLED and request.user.role != Role.UNDERWRITER,
@@ -388,6 +394,42 @@ NEXT_STEP = {
 }
 
 
+ACTION_LABELS = {
+    "request_documents": "Request documents",
+    "assign_surveyor": "Assign surveyor",
+    "survey": "Submit survey",
+    "approve": "Approve claim",
+    "reject": "Reject claim",
+    "settle": "Record settlement",
+    "close": "Close claim",
+    "withdraw": "Withdraw claim",
+}
+# these cannot be undone, so the browser asks first
+CONFIRM = {
+    "reject": "Reject this claim? This cannot be undone.",
+    "withdraw": "Withdraw this claim? This cannot be undone.",
+}
+STEPS = [
+    ("FNOL", "Reported"),
+    ("DOCUMENTS_PENDING", "Documents"),
+    ("SURVEY", "Survey"),
+    ("ASSESSMENT", "Assessment"),
+    ("APPROVED", "Approved"),
+    ("SETTLED", "Paid"),
+]
+
+
+def _steps(claim) -> list[dict]:
+    reached = {"FNOL", *claim.events.values_list("to_status", flat=True)}
+
+    def state(code):
+        if code == claim.status:
+            return "current"
+        return "done" if code in reached else ""
+
+    return [{"label": label, "state": state(code)} for code, label in STEPS]
+
+
 def _allowed(user, name: str) -> bool:
     roles = ClaimViewSet.role_rules.get(name)
     return user.is_superuser or roles is None or user.role in roles
@@ -397,7 +439,12 @@ def _claim_context(request, claim, **extra):
     user = request.user
     present = {d.doc_type: d for d in claim.documents.all()}
     actions = [
-        {"name": name, "form": CLAIM_ACTIONS[name][1]() if CLAIM_ACTIONS[name][1] else None}
+        {
+            "name": name,
+            "label": ACTION_LABELS[name],
+            "confirm": CONFIRM.get(name, ""),
+            "form": CLAIM_ACTIONS[name][1]() if CLAIM_ACTIONS[name][1] else None,
+        }
         for name in AVAILABLE[claim.status]
         if _allowed(user, name) and (name != "survey" or claim.surveyor_id == user.pk)
     ]
@@ -405,7 +452,7 @@ def _claim_context(request, claim, **extra):
     return {
         "claim": claim,
         "next_step": NEXT_STEP[claim.status],
-        "steps": ["FNOL", "DOCUMENTS_PENDING", "SURVEY", "ASSESSMENT", "APPROVED", "SETTLED"],
+        "steps": _steps(claim),
         "documents": claim.documents.all(),
         "required": [
             {"type": kind, "done": kind in present} for kind in REQUIRED_DOCUMENTS[claim.policy.product.line]

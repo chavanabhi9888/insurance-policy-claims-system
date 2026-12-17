@@ -1,8 +1,8 @@
 {% load web_extras %}
-<h2>Your price</h2>
 {% if result %}
-  <div class="big">{{ result.total_premium|inr }}</div><p class="muted">per year · cover {{ result.sum_insured|inr }}</p>
-  <table>{% for line in result.lines %}<tr><td>{{ line.label }}</td><td class="num">{{ line.amount|inr }}</td></tr>{% endfor %}
-  <tr><td>GST ({{ result.tax_rate.normalize }}%)</td><td class="num">{{ result.tax_amount|inr }}</td></tr></table>
-{% elif error %}<p class="note wait">{{ error }}</p>
+  <div class="price-big">{{ result.total_premium|inr }}</div><p class="muted">per year · cover {{ result.sum_insured|inr }}</p>
+  <table class="receipt"><tbody>{% for line in result.lines %}<tr><td>{{ line.label }}</td><td>{{ line.amount|inr }}</td></tr>{% endfor %}
+  <tr><td>GST ({{ result.tax_rate.normalize }}%)</td><td>{{ result.tax_amount|inr }}</td></tr>
+  <tr class="total"><td>Total</td><td>{{ result.total_premium|inr }}</td></tr></tbody></table>
+{% elif error %}<div class="note wait"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div>{{ error }}</div></div>
 {% else %}<p class="muted">Appears here once the details are complete.</p>{% endif %}

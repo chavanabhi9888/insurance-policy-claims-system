@@ -1,6 +1,9 @@
 {% extends "web/base.html" %}
+{% block title %}Create account{% endblock %}
 {% block content %}
-<div class="card narrow"><h1>Create your account</h1><p class="lead">It takes a minute.</p>
-  <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Create account</button></form>
+<div class="card narrow">
+  <h1>Create your account</h1><p class="muted">It takes a minute.</p>
+  <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button class="btn block">Create account</button></form>
+  <p class="muted" style="margin:1rem 0 0;text-align:center">Already registered? <a href="{% url 'web:login' %}">Log in</a></p>
 </div>
 {% endblock %}

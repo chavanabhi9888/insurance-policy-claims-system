@@ -1,9 +1,11 @@
 {% load web_extras %}
-<div class="scroll"><table>
-  <tr><th>Policy</th><th>Holder</th><th>Valid till</th><th>Status</th><th class="num">Premium</th></tr>
-  {% for p in policies %}
-    <tr><td><a href="{% url 'web:policy' p.pk %}">{{ p.number }}</a><div class="muted">{{ p.product.name }} {{ p.vehicle_registration }}</div></td>
-    <td>{{ p.customer.full_name }}</td><td>{{ p.end_date|date:"d M Y" }}</td>
-    <td><span class="tag {{ p.status|tone }}">{{ p.status|words }}</span></td><td class="num">{{ p.total_premium|inr }}</td></tr>
-  {% empty %}<tr><td colspan="5" class="muted">No policies yet.</td></tr>{% endfor %}
+{% if policies %}
+<div class="scroll"><table class="stack rows">
+  <thead><tr><th>Policy</th><th>Holder</th><th>Valid till</th><th>Status</th><th class="num">Premium</th></tr></thead>
+  <tbody>{% for p in policies %}
+    <tr><td data-label="Policy"><div><a class="strong-link" href="{% url 'web:policy' p.pk %}">{{ p.number }}</a><div class="muted">{{ p.product.name }} {{ p.vehicle_registration }}</div></div></td>
+    <td data-label="Holder">{{ p.customer.full_name }}</td><td data-label="Valid till">{{ p.end_date|date:"d M Y" }}</td>
+    <td data-label="Status"><span class="tag {{ p.status|tone }}">{{ p.status|words }}</span></td><td class="num" data-label="Premium">{{ p.total_premium|inr }}</td></tr>
+  {% endfor %}</tbody>
 </table></div>
+{% else %}<div class="empty"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></span><strong>{% if q %}Nothing matches "{{ q }}"{% else %}No policies yet{% endif %}</strong>{% if q %}Try a shorter search.{% else %}Get a price above to buy your first one.{% endif %}</div>{% endif %}

@@ -1,15 +1,16 @@
 {% extends "web/base.html" %}{% load web_extras %}
+{% block title %}Payment{% endblock %}
 {% block content %}
-<div class="card narrow"><h1>Payment</h1>
-  <p><span class="tag {{ proposal.status|tone }}">{{ proposal.get_status_display }}</span></p>
-  <div class="big">{{ proposal.quote.total_premium|inr }}</div>
-  <p class="muted">Cover from {{ proposal.start_date|date:"d M Y" }} · nominee {{ proposal.nominee_name }}</p>
+<div class="card narrow">
+  <div class="card-head"><h1>Payment</h1><span class="tag {{ proposal.status|tone }}">{{ proposal.get_status_display }}</span></div>
+  <div class="price-big">{{ proposal.quote.total_premium|inr }}</div>
+  <dl class="facts mb" style="margin-top:1rem"><dt>Quote</dt><dd>{{ proposal.quote.number }}</dd><dt>Cover starts</dt><dd>{{ proposal.start_date|date:"d M Y" }}</dd><dt>Nominee</dt><dd>{{ proposal.nominee_name }}</dd></dl>
   {% if proposal.status == "PAYMENT_PENDING" %}
-    {% if can_simulate %}<form method="post" action="{% url 'web:proposal-pay' proposal.pk %}">{% csrf_token %}<button>Pay now (demo)</button></form>
-      <p class="muted">Demo mode: no real money moves.</p>
-    {% else %}<p class="note info">Online payment is completed through our payment partner.</p>{% endif %}
-  {% elif proposal.status == "UNDERWRITING_REVIEW" %}<p class="note wait">Our underwriter needs to check this first: {{ proposal.referral_reason }}. Come back shortly.</p>
-  {% elif proposal.status == "ISSUED" %}<a class="btn" href="{% url 'web:policy' proposal.policy.pk %}">View policy</a>
-  {% else %}<p class="note bad">We are unable to offer this cover.</p>{% endif %}
+    {% if can_simulate %}<form method="post" action="{% url 'web:proposal-pay' proposal.pk %}">{% csrf_token %}<button class="btn lg block"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Pay now (demo)</button></form>
+      <p class="muted" style="margin:.75rem 0 0;text-align:center">Demo mode: no real money moves.</p>
+    {% else %}<div class="note info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div>Online payment is completed through our payment partner.</div></div>{% endif %}
+  {% elif proposal.status == "UNDERWRITING_REVIEW" %}<div class="note wait"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><div>Our underwriter needs to check this first: {{ proposal.referral_reason }}. Come back shortly.</div></div>
+  {% elif proposal.status == "ISSUED" %}<a class="btn block" href="{% url 'web:policy' proposal.policy.pk %}">View policy</a>
+  {% else %}<div class="note bad"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div>We are unable to offer this cover.</div></div>{% endif %}
 </div>
 {% endblock %}

@@ -34,4 +34,6 @@ def tone(status):
 @register.filter
 def words(value):
     """DOCUMENTS_PENDING -> Documents pending"""
+    if str(value) == "FNOL":  # industry shorthand a customer would not know
+        return "Reported"
     return str(value).replace("_", " ").capitalize()

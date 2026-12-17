@@ -1,0 +1,14 @@
+{% if field.widget_type == "checkboxselectmultiple" %}
+<fieldset class="field">
+  <legend>{{ field.label }} <span class="opt">optional</span></legend>
+  <div class="choices-list">{% for choice in field %}<label class="choice" for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div>
+  {{ field.errors }}
+</fieldset>
+{% else %}
+<div class="field">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="opt">optional</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+  {{ field.errors }}
+</div>
+{% endif %}

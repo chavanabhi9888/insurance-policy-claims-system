@@ -1,16 +1,23 @@
 {% extends "web/base.html" %}
+{% block title %}Car and health insurance{% endblock %}
 {% block content %}
 <section class="hero">
   <h1>Insurance that is easy to buy and easier to claim.</h1>
   <p>See your price in seconds, pay online, get your policy instantly and follow every step of a claim.</p>
   <div class="actions">
-    <a class="btn light" href="{% url 'web:register' %}">Get my price</a>
-    <a class="btn light" href="{% url 'web:login' %}">I already have an account</a>
+    <a class="btn lg" href="{% url 'web:register' %}">Get my price</a>
+    <a class="btn lg outline" href="{% url 'web:login' %}">I already have an account</a>
   </div>
 </section>
-<div class="grid">
-  <div class="card"><div class="icon">🚗</div><h2>Car insurance</h2><p class="muted">Own damage and third party, no-claim bonus, zero depreciation, engine protect and roadside help.</p></div>
-  <div class="card"><div class="icon">❤️</div><h2>Family health</h2><p class="muted">One floater for the whole family, ₹3 to ₹25 lakh cover, hospital cash and critical illness.</p></div>
-  <div class="card"><div class="icon">🧭</div><h2>Claims you can follow</h2><p class="muted">Upload documents online and always know what happens next.</p></div>
+<div class="tiles wide">
+  <div class="card"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-car"/></svg></span><h2>Car insurance</h2><p class="muted">Own damage and third party, no-claim bonus, zero depreciation, engine protect and roadside help.</p></div>
+  <div class="card"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span><h2>Family health</h2><p class="muted">One floater for the whole family, ₹3 to ₹25 lakh cover, hospital cash and critical illness.</p></div>
+  <div class="card"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><h2>Claims you can follow</h2><p class="muted">Upload documents online and always know what happens next.</p></div>
 </div>
+<h2 class="section-title">How it works</h2>
+<ol class="how">
+  <li class="card"><h3>Get a price</h3><p class="muted">A few details and the price appears as you type.</p></li>
+  <li class="card"><h3>Verify and pay</h3><p class="muted">A one-time identity check, then your policy document is ready to download.</p></li>
+  <li class="card"><h3>Claim online</h3><p class="muted">Report it, upload photos or bills, and watch each step.</p></li>
+</ol>
 {% endblock %}

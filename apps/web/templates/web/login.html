@@ -1,7 +1,10 @@
 {% extends "web/base.html" %}
+{% block title %}Log in{% endblock %}
 {% block content %}
-<div class="card narrow"><h1>Welcome back</h1><p class="lead">Log in to your account.</p>
-  <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Log in</button></form>
-  <p class="muted">New here? <a href="{% url 'web:register' %}">Create an account</a></p>
+<div class="card narrow">
+  <span class="badge"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></span>
+  <h1>Welcome back</h1><p class="muted">Log in to your account.</p>
+  <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button class="btn block">Log in</button></form>
+  <p class="muted" style="margin:1rem 0 0;text-align:center">New here? <a href="{% url 'web:register' %}">Create an account</a></p>
 </div>
 {% endblock %}

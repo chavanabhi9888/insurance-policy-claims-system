@@ -1,23 +1,39 @@
 {% extends "web/base.html" %}
+{% block title %}{% if kind == "motor" %}Car quote{% else %}Health quote{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if kind == "motor" %}Insure your car{% else %}Health cover for your family{% endif %}</h1>
-<p class="lead">Fill in the details. Your price updates as you type.</p>
-<div class="two">
-  <form class="card" method="post" hx-post="{% url 'web:quote-preview' kind %}" hx-trigger="change delay:300ms, keyup delay:600ms" hx-target="#price" hx-swap="innerHTML">
-    {% csrf_token %}
+<a class="crumb" href="{% url 'web:home' %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> Home</a>
+<div class="page-head"><div><h1>{% if kind == "motor" %}Insure your car{% else %}Health cover for your family{% endif %}</h1><p>Fill in the details. Your price updates as you type.</p></div></div>
+<div class="split">
+  <form class="card" method="post" hx-post="{% url 'web:quote-preview' kind %}" hx-trigger="change delay:300ms, keyup delay:600ms" hx-target="#price" hx-swap="innerHTML" hx-indicator="#pricing" hx-sync="this:replace">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% if form.customer_email %}{% include "web/partials/field.html" with field=form.customer_email %}{% endif %}
     {% if kind == "health" %}
-      {{ form.non_field_errors }}
-      {% if form.customer_email %}<div class="field">{{ form.customer_email.label_tag }}{{ form.customer_email }}{{ form.customer_email.errors }}</div>{% endif %}
-      <h2>Who is covered?</h2><p class="muted">Fill only the rows you need.</p>
-      {% for row in form.member_rows %}<div class="row3">{% for f in row %}<div class="field">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}</div>{% endfor %}
-      <div class="field">{{ form.sum_insured.label_tag }}{{ form.sum_insured }}</div>
-      <div class="field">{{ form.city.label_tag }}{{ form.city }}{{ form.city.errors }}</div>
-      <div class="field checks">{{ form.addons.label_tag }}{{ form.addons }}</div>
+      <h2 class="mb">Who is covered?</h2>
+      {% for row in form.member_rows %}
+        {% if forloop.counter == 2 %}<details class="more" {% if form.name_1.value or form.name_2.value or form.name_3.value %}open{% endif %}><summary>Add family members (up to 3 more)</summary>{% endif %}
+        <fieldset><legend>{% if forloop.first %}First person{% else %}Person {{ forloop.counter }}{% endif %}</legend>
+          <div class="person">{% for f in row %}{% include "web/partials/field.html" with field=f %}{% endfor %}</div></fieldset>
+        {% if forloop.last %}</details>{% endif %}
+      {% endfor %}
+      <div class="section"><h2>Your cover</h2>
+        <div class="cols">{% include "web/partials/field.html" with field=form.sum_insured %}{% include "web/partials/field.html" with field=form.city %}</div>
+        {% include "web/partials/field.html" with field=form.addons %}
+      </div>
     {% else %}
-      {% include "web/partials/fields.html" %}
+      <h2 class="mb">Your car</h2>
+      <div class="cols">{% include "web/partials/field.html" with field=form.registration_number %}{% include "web/partials/field.html" with field=form.make_model %}</div>
+      <div class="cols">{% include "web/partials/field.html" with field=form.ex_showroom_price %}{% include "web/partials/field.html" with field=form.engine_cc %}</div>
+      <div class="cols">{% include "web/partials/field.html" with field=form.registration_date %}{% include "web/partials/field.html" with field=form.city %}</div>
+      <div class="section"><h2>History and extras</h2>
+        {% include "web/partials/field.html" with field=form.ncb_years %}
+        {% include "web/partials/field.html" with field=form.addons %}
+      </div>
     {% endif %}
-    <button>Save quote and continue</button>
+    <button class="btn lg block">Save quote and continue</button>
   </form>
-  <aside class="card price" id="price"><h2>Your price</h2><p class="muted">Appears here once the details are complete.</p></aside>
+  <aside class="card price" aria-live="polite">
+    <div class="card-head"><h2>Your price</h2><span id="pricing" class="htmx-indicator spinner" aria-hidden="true"></span></div>
+    <div id="price"><p class="muted">Appears here once the details are complete.</p></div>
+  </aside>
 </div>
 {% endblock %}

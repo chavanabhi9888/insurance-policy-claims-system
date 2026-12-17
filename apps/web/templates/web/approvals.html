@@ -1,18 +1,17 @@
 {% extends "web/base.html" %}{% load web_extras %}
+{% block title %}Approvals{% endblock %}
 {% block content %}
-<h1>Approvals</h1><p class="lead">Decisions waiting for you.</p>
+<div class="page-head"><div><h1>Approvals</h1><p>Decisions waiting for you.</p></div></div>
+<div class="stack-y">
 {% if underwriting %}
-<div class="card"><h2>Identity checks</h2><table>
-  {% for u in kyc_waiting %}<tr><td>{{ u.full_name }}<div class="muted">{{ u.email }} · {{ u.city }}</div></td><td>{% include "web/partials/decide.html" with kind="kyc" pk=u.pk yes="Verify" no="Reject" %}</td></tr>{% empty %}<tr><td class="muted">Nothing waiting.</td></tr>{% endfor %}
-</table></div>
-<div class="card"><h2>Proposals to underwrite</h2><table>
-  {% for p in proposals %}<tr><td>{{ p.customer.full_name }} · {{ p.quote.total_premium|inr }}<div class="muted">{{ p.referral_reason }}</div></td><td>{% include "web/partials/decide.html" with kind="proposal" pk=p.pk yes="Accept" no="Decline" %}</td></tr>{% empty %}<tr><td class="muted">Nothing waiting.</td></tr>{% endfor %}
-</table></div>
-<div class="card"><h2>Policy changes</h2><table>
-  {% for c in changes %}<tr><td>{{ c.policy.number }} · {{ c.get_endorsement_type_display }}<div class="muted">Premium difference {{ c.premium_delta_total|inr }}</div></td><td>{% include "web/partials/decide.html" with kind="change" pk=c.pk yes="Approve" no="Reject" %}</td></tr>{% empty %}<tr><td class="muted">Nothing waiting.</td></tr>{% endfor %}
-</table></div>
+<section class="card"><div class="card-head"><h2>Identity checks</h2><span class="count {% if kyc_waiting %}hot{% endif %}">{{ kyc_waiting|length }}</span></div>
+  <ul class="queue">{% for u in kyc_waiting %}<li><div><strong>{{ u.full_name }}</strong><div class="muted">{{ u.email }} · {{ u.city }}</div></div>{% include "web/partials/decide.html" with kind="kyc" pk=u.pk yes="Verify" no="Reject" %}</li>{% empty %}<li class="muted">Nothing waiting.</li>{% endfor %}</ul></section>
+<section class="card"><div class="card-head"><h2>Proposals to underwrite</h2><span class="count {% if proposals %}hot{% endif %}">{{ proposals|length }}</span></div>
+  <ul class="queue">{% for p in proposals %}<li><div><strong>{{ p.customer.full_name }}</strong> · {{ p.quote.total_premium|inr }}<div class="muted">{{ p.referral_reason }}</div></div>{% include "web/partials/decide.html" with kind="proposal" pk=p.pk yes="Accept" no="Decline" %}</li>{% empty %}<li class="muted">Nothing waiting.</li>{% endfor %}</ul></section>
+<section class="card"><div class="card-head"><h2>Policy changes</h2><span class="count {% if changes %}hot{% endif %}">{{ changes|length }}</span></div>
+  <ul class="queue">{% for c in changes %}<li><div><strong>{{ c.policy.number }}</strong> · {{ c.get_endorsement_type_display }}<div class="muted">Premium difference {{ c.premium_delta_total|inr }}</div></div>{% include "web/partials/decide.html" with kind="change" pk=c.pk yes="Approve" no="Reject" %}</li>{% empty %}<li class="muted">Nothing waiting.</li>{% endfor %}</ul></section>
 {% endif %}
-<div class="card"><h2>Fraud flags</h2><table>
-  {% for f in flags %}<tr><td><a href="{% url 'web:claim' f.claim_id %}">{{ f.claim.number }}</a> <span class="tag {{ f.severity|tone }}">{{ f.severity|words }}</span><div class="muted">{{ f.detail }}</div></td><td>{% include "web/partials/decide.html" with kind="flag" pk=f.pk yes="Clear" no="Confirm fraud" %}</td></tr>{% empty %}<tr><td class="muted">Nothing waiting.</td></tr>{% endfor %}
-</table></div>
+<section class="card"><div class="card-head"><h2>Fraud flags</h2><span class="count {% if flags %}hot{% endif %}">{{ flags|length }}</span></div>
+  <ul class="queue">{% for f in flags %}<li><div><a class="strong-link" href="{% url 'web:claim' f.claim_id %}">{{ f.claim.number }}</a> <span class="tag {{ f.severity|tone }}">{{ f.severity|words }}</span><div class="muted">{{ f.detail }}</div></div>{% include "web/partials/decide.html" with kind="flag" pk=f.pk yes="Clear" no="Confirm fraud" %}</li>{% empty %}<li class="muted">Nothing waiting.</li>{% endfor %}</ul></section>
+</div>
 {% endblock %}

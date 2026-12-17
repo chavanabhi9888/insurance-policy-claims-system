@@ -1,7 +1,10 @@
 {% extends "web/base.html" %}{% load web_extras %}
+{% block title %}Payments{% endblock %}
 {% block content %}
-<h1>Payments and refunds</h1>
-<div class="card scroll"><table><tr><th>Date</th><th>For</th><th>Status</th><th class="num">Amount</th></tr>
-  {% for p in payments %}<tr><td>{{ p.created_at|date:"d M Y" }}</td><td>{{ p.get_purpose_display }}{% for r in p.refunds.all %}<div class="muted">Refund {{ r.amount|inr }} · {{ r.status|words }}</div>{% endfor %}</td><td><span class="tag {{ p.status|tone }}">{{ p.get_status_display }}</span></td><td class="num">{{ p.amount|inr }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">No payments yet.</td></tr>{% endfor %}
-</table></div>
+<div class="page-head"><div><h1>Payments and refunds</h1><p>Everything you have paid, and anything sent back.</p></div></div>
+<section class="card">
+  {% if payments %}<div class="scroll"><table class="stack rows"><thead><tr><th>Date</th><th>For</th><th>Status</th><th class="num">Amount</th></tr></thead>
+    <tbody>{% for p in payments %}<tr><td data-label="Date">{{ p.created_at|date:"d M Y" }}</td><td data-label="For"><div>{{ p.get_purpose_display }}{% for r in p.refunds.all %}<div class="muted">Refund {{ r.amount|inr }} · {{ r.status|words }}</div>{% endfor %}</div></td><td data-label="Status"><span class="tag {{ p.status|tone }}">{{ p.get_status_display }}</span></td><td class="num" data-label="Amount">{{ p.amount|inr }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-rupee"/></svg></span><strong>No payments yet</strong>They appear here after you buy a policy.</div>{% endif %}
+</section>
 {% endblock %}

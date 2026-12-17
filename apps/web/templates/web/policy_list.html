@@ -1,9 +1,12 @@
 {% extends "web/base.html" %}
+{% block title %}Policies{% endblock %}
 {% block content %}
-<h1>Policies</h1><p class="lead">Open a policy to download it, claim, change or renew.</p>
-<div class="card">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search policy number, vehicle or name" aria-label="Search policies"
-         hx-get="{% url 'web:policies' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#rows">
-  <div id="rows">{% include "web/partials/policy_rows.html" %}</div>
-</div>
+<div class="page-head"><div><h1>Policies</h1><p>Open a policy to download it, claim, change or renew.</p></div></div>
+<section class="card">
+  <div class="field input-icon" role="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" value="{{ q }}" placeholder="Search policy number, vehicle or name" aria-label="Search policies"
+           hx-get="{% url 'web:policies' %}" hx-trigger="input changed delay:300ms, search" hx-target="#rows" hx-sync="this:replace" hx-replace-url="true">
+  </div>
+  <div id="rows" aria-live="polite">{% include "web/partials/policy_rows.html" %}</div>
+</section>
 {% endblock %}

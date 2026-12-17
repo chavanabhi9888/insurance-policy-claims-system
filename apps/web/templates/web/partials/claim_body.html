@@ -1,36 +1,40 @@
 {% load web_extras %}
-<h1>Claim {{ claim.number }}</h1>
-<p class="lead"><a href="{% url 'web:policy' claim.policy_id %}">{{ claim.policy.number }}</a> · <span class="tag {{ claim.status|tone }}">{{ claim.get_status_display }}</span></p>
-{% if notice %}<div class="note success" role="status">{{ notice }}</div>{% endif %}
-{% if problem %}<div class="note error" role="alert">{{ problem }}</div>{% endif %}
-<ol class="steps">{% for s in steps %}<li {% if s == claim.status %}class="now"{% endif %}>{{ s|words }}</li>{% endfor %}</ol>
-<div class="note info">{{ next_step }}{% if claim.rejection_reason %} <strong>Reason: {{ claim.rejection_reason }}</strong>{% endif %}</div>
-{% for f in flags %}<div class="note {% if f.status == 'CLEARED' %}good{% else %}bad{% endif %}">Fraud check: {{ f.detail }} ({{ f.severity|words }}, {{ f.status|words }})</div>{% endfor %}
-<div class="two">
-  <div>
-    <div class="card"><h2>Details</h2><table>
-      <tr><td>Incident date</td><td>{{ claim.incident_date|date:"d M Y" }}</td></tr>
-      <tr><td>Garage / hospital</td><td>{{ claim.provider_name }}</td></tr>
-      <tr><td>What happened</td><td>{{ claim.description }}</td></tr>
-      <tr><td>Claimed</td><td>{{ claim.claimed_amount|inr }}</td></tr>
-      {% if claim.assessed_amount is not None %}<tr><td>Assessed</td><td>{{ claim.assessed_amount|inr }}</td></tr>{% endif %}
-      {% if claim.approved_amount %}<tr><td>Approved</td><td><strong>{{ claim.approved_amount|inr }}</strong></td></tr>{% endif %}
-      {% if claim.surveyor %}<tr><td>Surveyor</td><td>{{ claim.surveyor.full_name }}</td></tr>{% endif %}
-    </table></div>
-    <div class="card"><h2>Documents</h2>
-      <p>{% for r in required %}<span class="tag {% if r.done %}good{% else %}wait{% endif %}">{% if r.done %}✓{% else %}•{% endif %} {{ r.type|words }}</span> {% endfor %}</p>
-      <table>{% for d in documents %}<tr><td><a href="{% url 'web:claim-document' claim.pk d.pk %}">{{ d.original_name }}</a><div class="muted">{{ d.get_doc_type_display }}</div></td>
-        <td>{% if d.verified_by_id %}<span class="tag good">Verified</span>{% elif can_verify %}<button class="light" hx-post="{% url 'web:claim-verify' claim.pk d.pk %}" hx-target="#claim">Verify</button>{% else %}<span class="tag wait">Being checked</span>{% endif %}</td></tr>{% empty %}<tr><td class="muted">Nothing uploaded yet.</td></tr>{% endfor %}</table>
-      {% if upload_form %}<form method="post" enctype="multipart/form-data" action="{% url 'web:claim-upload' claim.pk %}" hx-post="{% url 'web:claim-upload' claim.pk %}" hx-encoding="multipart/form-data" hx-target="#claim">
-        {% csrf_token %}{% include "web/partials/fields.html" with form=upload_form %}<button class="light">Upload</button></form>{% endif %}
-    </div>
+<div class="page-head"><div><h1>Claim {{ claim.number }} <span class="tag {{ claim.status|tone }}">{{ claim.get_status_display }}</span></h1>
+  <p>Policy <a href="{% url 'web:policy' claim.policy_id %}">{{ claim.policy.number }}</a></p></div></div>
+{% if notice %}<div class="note success" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><div>{{ notice }}</div></div>{% endif %}
+{% if problem %}<div class="note error" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div>{{ problem }}</div></div>{% endif %}
+<ol class="stepper card" aria-label="Claim progress">{% for s in steps %}
+  <li class="{{ s.state }}" {% if s.state == "current" %}aria-current="step"{% endif %}><span class="dot">{% if s.state == "done" %}✓{% else %}{{ forloop.counter }}{% endif %}</span>{{ s.label }}</li>{% endfor %}
+</ol>
+<div class="note info"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div>{{ next_step }}{% if claim.rejection_reason %} <strong>Reason: {{ claim.rejection_reason }}</strong>{% endif %}</div></div>
+{% for f in flags %}<div class="note {% if f.status == 'CLEARED' %}good{% else %}bad{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><div>Fraud check: {{ f.detail }} ({{ f.severity|words }}, {{ f.status|words }})</div></div>{% endfor %}
+<div class="split">
+  <div class="stack-y">
+    <section class="card"><div class="card-head"><h2>Details</h2></div>
+      <dl class="facts">
+        <dt>Incident date</dt><dd>{{ claim.incident_date|date:"d M Y" }}</dd>
+        <dt>Garage / hospital</dt><dd>{{ claim.provider_name }}</dd>
+        <dt>What happened</dt><dd>{{ claim.description }}</dd>
+        <dt>Claimed</dt><dd>{{ claim.claimed_amount|inr }}</dd>
+        {% if claim.assessed_amount is not None %}<dt>Assessed</dt><dd>{{ claim.assessed_amount|inr }}</dd>{% endif %}
+        {% if claim.approved_amount %}<dt>Approved</dt><dd><strong>{{ claim.approved_amount|inr }}</strong></dd>{% endif %}
+        {% if claim.surveyor %}<dt>Surveyor</dt><dd>{{ claim.surveyor.full_name }}</dd>{% endif %}
+      </dl></section>
+    <section class="card"><div class="card-head"><h2>Documents</h2></div>
+      <p class="actions">{% for r in required %}<span class="tag {% if r.done %}good{% else %}wait{% endif %}">{{ r.type|words }}{% if r.done %}<span class="sr-only"> uploaded</span>{% else %}: needed{% endif %}</span>{% endfor %}</p>
+      <ul class="queue mb">{% for d in documents %}<li><div><a class="strong-link" href="{% url 'web:claim-document' claim.pk d.pk %}">{{ d.original_name }}</a><div class="muted">{{ d.get_doc_type_display }}</div></div>
+        {% if d.verified_by_id %}<span class="tag good">Verified</span>{% elif can_verify %}<button class="btn sm secondary" hx-post="{% url 'web:claim-verify' claim.pk d.pk %}" hx-target="#claim" hx-disabled-elt="this">Verify</button>{% else %}<span class="tag wait">Being checked</span>{% endif %}</li>{% empty %}<li class="muted">Nothing uploaded yet.</li>{% endfor %}</ul>
+      {% if upload_form %}<form class="section" method="post" enctype="multipart/form-data" action="{% url 'web:claim-upload' claim.pk %}" hx-post="{% url 'web:claim-upload' claim.pk %}" hx-encoding="multipart/form-data" hx-target="#claim" hx-disabled-elt="find button">
+        {% csrf_token %}<div class="cols">{% include "web/partials/fields.html" with form=upload_form %}</div><button class="btn secondary">Upload document</button></form>{% endif %}
+    </section>
   </div>
-  <div>
-    {% if actions %}<div class="card"><h2>Your actions</h2>
-      {% for a in actions %}<form method="post" action="{% url 'web:claim-action' claim.pk a.name %}" hx-post="{% url 'web:claim-action' claim.pk a.name %}" hx-target="#claim" {% if a.name == "reject" or a.name == "withdraw" %}hx-confirm="Are you sure?"{% endif %}>
+  <div class="stack-y">
+    {% if actions %}<section class="card"><div class="card-head"><h2>Your actions</h2></div>
+      {% for a in actions %}<form class="action-form" method="post" action="{% url 'web:claim-action' claim.pk a.name %}" hx-post="{% url 'web:claim-action' claim.pk a.name %}" hx-target="#claim" hx-disabled-elt="find button" {% if a.confirm %}hx-confirm="{{ a.confirm }}"{% endif %}>
         {% csrf_token %}{% if a.form %}{% include "web/partials/fields.html" with form=a.form %}{% endif %}
-        <button {% if a.name == "reject" or a.name == "withdraw" %}class="danger"{% endif %}>{{ a.name|words }}</button></form><br>{% endfor %}
-    </div>{% endif %}
-    <div class="card"><h2>Timeline</h2><table>{% for e in events %}<tr><td><strong>{{ e.to_status|words }}</strong><div class="muted">{{ e.created_at|date:"d M, H:i" }} · {{ e.actor.get_role_display }}</div></td></tr>{% endfor %}</table></div>
+        <button class="btn block {% if a.confirm %}danger{% endif %}">{{ a.label }}</button></form>{% endfor %}
+    </section>{% endif %}
+    <section class="card"><div class="card-head"><h2>Timeline</h2></div>
+      <ol class="timeline">{% for e in events %}<li><strong>{{ e.to_status|words }}</strong><div class="muted">{{ e.created_at|date:"d M, H:i" }} · {{ e.actor.get_role_display }}</div></li>{% endfor %}</ol></section>
   </div>
 </div>

@@ -1,32 +1,35 @@
 {% extends "web/base.html" %}{% load web_extras %}
 {% block content %}
-<h1>Hello, {{ user.full_name }}</h1>
-<p class="lead">What would you like to do today?</p>
+<div class="page-head"><div><h1>Hello, {{ user.full_name }}</h1><p>What would you like to do today?</p></div></div>
 {% if user.role == "CUSTOMER" and user.kyc_status != "VERIFIED" %}
-  <div class="note wait">{% if user.kyc_status == "SUBMITTED" %}Your identity check is in progress.{% else %}<a href="{% url 'web:kyc' %}">Verify your identity</a> to be able to buy a policy.{% endif %}</div>
+  <div class="note wait"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><div>{% if user.kyc_status == "SUBMITTED" %}Your identity check is in progress.{% else %}<strong>One step left.</strong> <a href="{% url 'web:kyc' %}">Verify your identity</a> to be able to buy a policy.{% endif %}</div></div>
 {% endif %}
-<div class="grid">
-  <a class="card" href="{% url 'web:quote-new' 'motor' %}"><div class="icon">🚗</div><h2>Insure a car</h2><span class="muted">Price in seconds</span></a>
-  <a class="card" href="{% url 'web:quote-new' 'health' %}"><div class="icon">❤️</div><h2>Health cover</h2><span class="muted">For you and your family</span></a>
-  <a class="card" href="{% url 'web:policies' %}"><div class="icon">🧾</div><h2>Claim or renew</h2><span class="muted">Pick a policy to start</span></a>
+<div class="tiles wide">
+  <a class="card tile" href="{% url 'web:quote-new' 'motor' %}"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-car"/></svg></span><h2>Insure a car</h2><span class="muted">Price in seconds</span></a>
+  <a class="card tile" href="{% url 'web:quote-new' 'health' %}"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span><h2>Health cover</h2><span class="muted">For you and your family</span></a>
+  <a class="card tile" href="{% url 'web:policies' %}"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></span><h2>Claim or renew</h2><span class="muted">Pick a policy to start</span></a>
 </div>
-{% if pending %}
-<div class="card"><h2>Finish your purchase</h2><table>
-  {% for p in pending %}<tr><td><a href="{% url 'web:proposal' p.pk %}">{{ p.quote.number }}</a></td><td><span class="tag {{ p.status|tone }}">{{ p.get_status_display }}</span></td><td class="num">{{ p.quote.total_premium|inr }}</td></tr>{% endfor %}
-</table></div>
-{% endif %}
-<div class="card"><h2>{% if user.role == "AGENT" %}Policies you sold{% else %}Your policies{% endif %}</h2>
-  {% include "web/partials/policy_rows.html" %}
+<div class="stack-y">
+  {% if pending %}
+  <section class="card"><div class="card-head"><h2>Finish your purchase</h2></div>
+    <ul class="queue">{% for p in pending %}<li><div><a class="strong-link" href="{% url 'web:proposal' p.pk %}">{{ p.quote.number }}</a><div class="muted">{{ p.quote.total_premium|inr }}</div></div><div class="actions"><span class="tag {{ p.status|tone }}">{{ p.get_status_display }}</span><a class="btn sm secondary" href="{% url 'web:proposal' p.pk %}">Continue</a></div></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  <section class="card"><div class="card-head"><h2>{% if user.role == "AGENT" %}Policies you sold{% else %}Your policies{% endif %}</h2><a class="muted" href="{% url 'web:policies' %}">View all</a></div>
+    {% include "web/partials/policy_rows.html" %}
+  </section>
+  <section class="card"><div class="card-head"><h2>Your recent claims</h2><a class="muted" href="{% url 'web:claims' %}">View all</a></div>
+    {% include "web/partials/claim_rows.html" %}
+  </section>
+  {% if user.role == "AGENT" %}
+  <div class="split">
+    <section class="card"><div class="card-head"><h2>Recent commission</h2></div>
+      <div class="scroll"><table><tbody>{% for c in commissions %}<tr><td>{{ c.policy.number }}<div class="muted">{{ c.earned_on|date:"d M Y" }}</div></td><td class="num">{{ c.amount|inr }}</td></tr>{% empty %}<tr><td class="muted">No commission yet.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    <section class="card"><div class="card-head"><h2>Monthly statements</h2></div>
+      <div class="scroll"><table><tbody>{% for s in statements %}<tr><td>{{ s.period|date:"M Y" }}</td><td><span class="tag {{ s.status|tone }}">{{ s.status|words }}</span></td><td class="num">{{ s.net_amount|inr }}</td></tr>{% empty %}<tr><td class="muted">No statements yet.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+  </div>
+  {% endif %}
 </div>
-<div class="card"><h2>Your recent claims</h2>{% include "web/partials/claim_rows.html" %}</div>
-{% if user.role == "AGENT" %}
-<div class="two">
-  <div class="card"><h2>Recent commission</h2><table>
-    {% for c in commissions %}<tr><td>{{ c.policy.number }}</td><td>{{ c.earned_on }}</td><td class="num">{{ c.amount|inr }}</td></tr>{% empty %}<tr><td class="muted">No commission yet.</td></tr>{% endfor %}
-  </table></div>
-  <div class="card"><h2>Monthly statements</h2><table>
-    {% for s in statements %}<tr><td>{{ s.period|date:"M Y" }}</td><td><span class="tag {{ s.status|tone }}">{{ s.status|words }}</span></td><td class="num">{{ s.net_amount|inr }}</td></tr>{% empty %}<tr><td class="muted">No statements yet.</td></tr>{% endfor %}
-  </table></div>
-</div>
-{% endif %}
 {% endblock %}

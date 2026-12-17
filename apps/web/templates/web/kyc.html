@@ -1,10 +1,19 @@
-{% extends "web/base.html" %}{% load web_extras %}
+{% extends "web/base.html" %}
+{% block title %}Verify your identity{% endblock %}
 {% block content %}
-<div class="card narrow"><h1>Verify your identity</h1>
-  {% if user.kyc_status == "VERIFIED" %}<p class="note good">You are verified. Nothing else to do.</p>
-  {% elif user.kyc_status == "SUBMITTED" %}<p class="note wait">We have your details and are checking them.</p>
-  {% else %}<p class="lead">Needed once, before you buy. We never store your full Aadhaar number.</p>
-    <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Submit</button></form>
+<div class="card medium">
+  <span class="badge"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span>
+  <h1>Verify your identity</h1>
+  {% if user.kyc_status == "VERIFIED" %}<div class="note good" style="margin-top:1rem"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><div>You are verified. Nothing else to do.</div></div>
+  {% elif user.kyc_status == "SUBMITTED" %}<div class="note wait" style="margin-top:1rem"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><div>We have your details and are checking them.</div></div>
+  {% else %}<p class="muted">Needed once, before you buy. We never store your full Aadhaar number.</p>
+    <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+      <div class="cols">{% include "web/partials/field.html" with field=form.pan %}{% include "web/partials/field.html" with field=form.aadhaar_last4 %}</div>
+      {% include "web/partials/field.html" with field=form.date_of_birth %}
+      {% include "web/partials/field.html" with field=form.address %}
+      <div class="cols">{% include "web/partials/field.html" with field=form.city %}{% include "web/partials/field.html" with field=form.pincode %}</div>
+      <button class="btn">Submit for verification</button>
+    </form>
   {% endif %}
 </div>
 {% endblock %}

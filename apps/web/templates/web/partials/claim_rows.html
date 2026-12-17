@@ -1,10 +1,12 @@
 {% load web_extras %}
-<div class="scroll"><table>
-  <tr><th>Claim</th><th>Policy</th><th>Status</th><th class="num">Claimed</th></tr>
-  {% for c in claims %}
-    <tr><td><a href="{% url 'web:claim' c.pk %}">{{ c.number }}</a><div class="muted">{{ c.incident_date|date:"d M Y" }}</div></td>
-    <td>{{ c.policy.number }}</td>
-    <td><span class="tag {{ c.status|tone }}">{{ c.get_status_display }}</span>{% if c.sla_breached_at %} <span class="tag bad">Overdue</span>{% endif %}</td>
-    <td class="num">{{ c.claimed_amount|inr }}</td></tr>
-  {% empty %}<tr><td colspan="4" class="muted">No claims here.</td></tr>{% endfor %}
+{% if claims %}
+<div class="scroll"><table class="stack rows">
+  <thead><tr><th>Claim</th><th>Policy</th><th>Status</th><th class="num">Claimed</th></tr></thead>
+  <tbody>{% for c in claims %}
+    <tr><td data-label="Claim"><div><a class="strong-link" href="{% url 'web:claim' c.pk %}">{{ c.number }}</a><div class="muted">{{ c.incident_date|date:"d M Y" }}</div></div></td>
+    <td data-label="Policy">{{ c.policy.number }}</td>
+    <td data-label="Status"><div><span class="tag {{ c.status|tone }}">{{ c.get_status_display }}</span>{% if c.sla_breached_at %} <span class="tag bad">Overdue</span>{% endif %}</div></td>
+    <td class="num" data-label="Claimed">{{ c.claimed_amount|inr }}</td></tr>
+  {% endfor %}</tbody>
 </table></div>
+{% else %}<div class="empty"><span class="badge"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span><strong>No claims here</strong>Claims appear here once one is reported.</div>{% endif %}

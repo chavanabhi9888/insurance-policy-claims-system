@@ -92,3 +92,12 @@ and demo payment, policies, claims, approvals, payments, business dashboard). 13
 
 **Not verified:** HTMX interactions in a real browser (tested through the Django test client; layout
 checked with static screenshots). **Not included:** Razorpay checkout screen, endorsements other than add-ons.
+
+## Phase 8 — web UI/UX redesign
+**Done:** shared design system (tokens, components, inline SVG icons), mobile layout and menu, grouped
+forms with browser hints, live-price loading state, claim progress stepper, empty states, error toast
+for failed HTMX requests, keyboard and screen-reader basics. Checked in Edge: live price, policy
+search, password toggle, mobile menu.
+
+**Not checked in a browser:** approve/reject, document verify and claim actions (server tests only).
+No formal accessibility audit.

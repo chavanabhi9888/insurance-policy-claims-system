@@ -1,34 +1,46 @@
-{% load static web_extras %}<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Harbourleaf Insurance{% endblock %}</title>
+  <meta name="theme-color" content="#0b524c">
+  <title>{% block title %}Home{% endblock %} · Harbourleaf Insurance</title>
+  <link rel="icon" href="{% static 'web/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'web/app.css' %}">
   <script src="{% static 'web/htmx.min.js' %}" defer></script>
+  <script src="{% static 'web/app.js' %}" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-<header class="top"><div class="wrap">
-  <a class="brand" href="{% url 'web:landing' %}">🍃 Harbourleaf Insurance</a>
-  <nav>
+{% include "web/partials/sprite.html" %}
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="top-in">
+  <a class="brand" href="{% url 'web:landing' %}"><span class="logo"><svg class="i" aria-hidden="true"><use href="#i-leaf"/></svg></span>Harbourleaf</a>
+  <button class="btn ghost menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><span>Menu</span></button>
+  <nav class="nav" id="nav" aria-label="Main">
+    {% with here=request.resolver_match.url_name %}
     {% if user.is_authenticated %}
-      <a href="{% url 'web:home' %}">Home</a>
-      {% if user.role != "SURVEYOR" %}<a href="{% url 'web:policies' %}">Policies</a>{% endif %}
-      <a href="{% url 'web:claims' %}">Claims</a>
-      {% if user.role == "ADMIN" or user.role == "UNDERWRITER" or user.role == "CLAIMS_OFFICER" %}<a href="{% url 'web:approvals' %}">Approvals</a>{% endif %}
-      {% if user.role == "CUSTOMER" %}<a href="{% url 'web:payments' %}">Payments</a>{% endif %}
-      <span class="muted">{{ user.full_name }} · {{ user.get_role_display }}</span>
-      <form method="post" action="{% url 'web:logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+      <a href="{% url 'web:home' %}" {% if here == "home" %}aria-current="page"{% endif %}>Home</a>
+      {% if user.role != "SURVEYOR" %}<a href="{% url 'web:policies' %}" {% if here == "policies" or here == "policy" %}aria-current="page"{% endif %}>Policies</a>{% endif %}
+      <a href="{% url 'web:claims' %}" {% if here == "claims" or here == "claim" or here == "claim-new" %}aria-current="page"{% endif %}>Claims</a>
+      {% if user.role == "ADMIN" or user.role == "UNDERWRITER" or user.role == "CLAIMS_OFFICER" %}<a href="{% url 'web:approvals' %}" {% if here == "approvals" %}aria-current="page"{% endif %}>Approvals</a>{% endif %}
+      {% if user.role == "CUSTOMER" %}<a href="{% url 'web:payments' %}" {% if here == "payments" %}aria-current="page"{% endif %}>Payments</a>{% endif %}
+      <div class="who">
+        <span class="avatar" aria-hidden="true">{{ user.full_name|default:user.email|slice:":1"|upper }}</span>
+        <span><strong>{{ user.full_name }}</strong><br><span class="muted">{{ user.get_role_display }}</span></span>
+        <form method="post" action="{% url 'web:logout' %}">{% csrf_token %}<button class="btn ghost sm">Log out</button></form>
+      </div>
     {% else %}
-      <a href="{% url 'web:login' %}">Log in</a>
-      <a class="btn" href="{% url 'web:register' %}">Get started</a>
+      <a href="{% url 'web:login' %}" {% if here == "login" %}aria-current="page"{% endif %}>Log in</a>
+      <a class="btn sm" href="{% url 'web:register' %}">Get started</a>
     {% endif %}
+    {% endwith %}
   </nav>
 </div></header>
-<main class="wrap">
-  {% for message in messages %}<div class="note {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+<main id="content">
+  {% for message in messages %}<div class="note {{ message.tags }}" role="status">{% if message.tags == "success" %}<svg class="i" aria-hidden="true"><use href="#i-check"/></svg>{% else %}<svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>{% endif %}<div>{{ message }}</div></div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
 <footer>Demo project with fictional rates and data. Not a real insurer.</footer>
+<div class="toast" id="toast" role="alert"></div>
 </body>
 </html>

@@ -1,6 +1,15 @@
 {% extends "web/base.html" %}
+{% block title %}Make a claim{% endblock %}
 {% block content %}
-<div class="card narrow"><h1>Tell us what happened</h1><p class="lead">Policy {{ policy.number }}. We will take it from here.</p>
-  <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Submit claim</button></form>
+<div class="medium">
+  <a class="crumb" href="{% url 'web:policy' policy.pk %}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg> {{ policy.number }}</a>
+  <div class="card"><h1>Tell us what happened</h1><p class="muted">Policy {{ policy.number }}. We will take it from here.</p>
+    <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+      {% include "web/partials/field.html" with field=form.incident_date %}
+      {% include "web/partials/field.html" with field=form.description %}
+      <div class="cols">{% include "web/partials/field.html" with field=form.provider_name %}{% include "web/partials/field.html" with field=form.claimed_amount %}</div>
+      <button class="btn lg">Submit claim</button>
+    </form>
+  </div>
 </div>
 {% endblock %}
