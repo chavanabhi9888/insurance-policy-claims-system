@@ -1,0 +1,157 @@
+from datetime import date, timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.accounts.models import KYCStatus
+from apps.common.access import grant_view
+from apps.common.dates import add_years
+from apps.common.exceptions import ConflictError, DomainError
+from apps.common.money import to_money
+from apps.common.numbering import next_number
+from apps.payments import services as payment_services
+from apps.payments.handlers import FulfilmentError
+from apps.payments.models import Payment, PaymentPurpose
+from apps.products.models import ProductLine
+from apps.quotes.models import Quote, QuoteStatus
+
+from .models import Policy, PolicyStatus, PolicyVersion, PremiumKind, PremiumLedger, Proposal, ProposalStatus
+from .underwriting import referral_reason
+
+MAX_ADVANCE_DAYS = 45
+
+
+def normalise_registration(value: str) -> str:
+    return value.replace(" ", "").replace("-", "").upper()
+
+
+@transaction.atomic
+def create_proposal(*, quote: Quote, start_date: date, nominee_name: str, nominee_relation: str) -> Proposal:
+    quote = (
+        Quote.objects.select_for_update(of=("self",))
+        .select_related("product", "customer", "agent")
+        .get(pk=quote.pk)
+    )
+    today = timezone.localdate()
+    if quote.status != QuoteStatus.OPEN:
+        raise ConflictError("This quote has already been used.", code="quote_used")
+    if quote.is_expired:
+        raise DomainError("This quote has expired; request a new one.", code="quote_expired")
+    if quote.customer.kyc_status != KYCStatus.VERIFIED:
+        raise DomainError("Customer KYC must be verified first.", code="kyc_required")
+    if not today <= start_date <= today + timedelta(days=MAX_ADVANCE_DAYS):
+        raise DomainError(
+            f"Start date must be between today and {MAX_ADVANCE_DAYS} days ahead.", code="invalid_start_date"
+        )
+    if quote.product.line == ProductLine.MOTOR:
+        registration = normalise_registration(quote.inputs["registration_number"])
+        overlapping = Policy.objects.filter(
+            vehicle_registration=registration, status=PolicyStatus.ACTIVE, end_date__gte=start_date
+        )
+        if overlapping.exists():
+            raise ConflictError("This vehicle already has cover for that period.", code="overlapping_cover")
+
+    reason = referral_reason(quote.product.line, quote.breakdown["factors"], quote.sum_insured)
+    proposal = Proposal.objects.create(
+        quote=quote,
+        customer=quote.customer,
+        agent=quote.agent,
+        start_date=start_date,
+        nominee_name=nominee_name,
+        nominee_relation=nominee_relation,
+        status=ProposalStatus.UNDERWRITING_REVIEW if reason else ProposalStatus.PAYMENT_PENDING,
+        referral_reason=reason,
+    )
+    quote.status = QuoteStatus.CONVERTED
+    quote.save(update_fields=["status", "updated_at"])
+    grant_view(proposal, proposal.customer, proposal.agent)
+    return proposal
+
+
+@transaction.atomic
+def review_proposal(*, proposal: Proposal, reviewer, approve: bool, note: str = "") -> Proposal:
+    proposal = Proposal.objects.select_for_update().get(pk=proposal.pk)
+    if proposal.status != ProposalStatus.UNDERWRITING_REVIEW:
+        raise ConflictError("This proposal is not awaiting review.", code="not_in_review")
+    proposal.status = ProposalStatus.PAYMENT_PENDING if approve else ProposalStatus.REJECTED
+    proposal.reviewed_by, proposal.review_note = reviewer, note
+    proposal.save(update_fields=["status", "reviewed_by", "review_note", "updated_at"])
+    return proposal
+
+
+@transaction.atomic
+def start_payment(*, proposal: Proposal) -> Payment:
+    proposal = (
+        Proposal.objects.select_for_update(of=("self",))
+        .select_related("quote", "customer", "agent")
+        .get(pk=proposal.pk)
+    )
+    if proposal.status != ProposalStatus.PAYMENT_PENDING:
+        raise ConflictError("This proposal is not awaiting payment.", code="not_payable")
+    return payment_services.create_order(
+        purpose=PaymentPurpose.PROPOSAL,
+        reference_id=proposal.pk,
+        customer=proposal.customer,
+        agent=proposal.agent,
+        amount=proposal.quote.total_premium,
+    )
+
+
+def fulfil_proposal_payment(payment: Payment) -> None:
+    proposal = Proposal.objects.select_for_update().get(pk=payment.reference_id)
+    if proposal.status != ProposalStatus.PAYMENT_PENDING:
+        raise FulfilmentError("Proposal is no longer awaiting payment")
+    issue_policy(proposal)
+
+
+@transaction.atomic
+def issue_policy(proposal: Proposal) -> Policy:
+    from .tasks import generate_policy_document
+
+    quote = Quote.objects.select_related("product").get(pk=proposal.quote_id)
+    today = timezone.localdate()
+    start = max(proposal.start_date, today)
+    line = quote.product.line
+    registration = (
+        normalise_registration(quote.inputs["registration_number"]) if line == ProductLine.MOTOR else ""
+    )
+    policy = Policy.objects.create(
+        number=next_number("POL-M" if line == ProductLine.MOTOR else "POL-H"),
+        proposal=proposal,
+        product=quote.product,
+        customer=proposal.customer,
+        agent=proposal.agent,
+        start_date=start,
+        end_date=add_years(start, 1) - timedelta(days=1),
+        vehicle_registration=registration,
+        sum_insured=quote.sum_insured,
+        net_premium=quote.net_premium,
+        total_premium=quote.total_premium,
+    )
+    version = PolicyVersion.objects.create(
+        policy=policy,
+        version=1,
+        effective_from=start,
+        inputs=quote.inputs,
+        breakdown=quote.breakdown,
+        sum_insured=quote.sum_insured,
+        net_premium=quote.net_premium,
+        total_premium=quote.total_premium,
+        reason="Issuance",
+    )
+    book_premium(policy, PremiumKind.NEW, quote.net_premium, quote.tax_amount)
+    proposal.status = ProposalStatus.ISSUED
+    proposal.save(update_fields=["status", "updated_at"])
+    grant_view(policy, policy.customer, policy.agent)
+    transaction.on_commit(lambda: generate_policy_document.delay(version.pk, notify_customer=True))
+    return policy
+
+
+def book_premium(policy: Policy, kind: str, net, tax) -> PremiumLedger:
+    return PremiumLedger.objects.create(
+        policy=policy,
+        kind=kind,
+        net_amount=to_money(net),
+        tax_amount=to_money(tax),
+        written_on=timezone.localdate(),
+    )

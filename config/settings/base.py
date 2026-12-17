@@ -15,6 +15,9 @@ LOCAL_APPS = [
     "apps.accounts",
     "apps.products",
     "apps.quotes",
+    "apps.notifications",
+    "apps.payments",
+    "apps.policies",
 ]
 
 INSTALLED_APPS = [
@@ -100,7 +103,9 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_TIME_LIMIT = 120
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
-CELERY_BEAT_SCHEDULE: dict = {}
+CELERY_BEAT_SCHEDULE: dict = {
+    "reconcile-payments": {"task": "apps.payments.tasks.reconcile_payments", "schedule": 15 * 60},
+}
 
 KAFKA_BOOTSTRAP_SERVERS = env_list("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 EVENT_PUBLISHER = env_str("EVENT_PUBLISHER", "memory")
@@ -172,3 +177,10 @@ LOGGING = {
 }
 
 SENTRY_DSN = env_str("SENTRY_DSN")
+
+RAZORPAY_KEY_ID = env_str("RAZORPAY_KEY_ID")
+RAZORPAY_KEY_SECRET = env_str("RAZORPAY_KEY_SECRET")
+RAZORPAY_WEBHOOK_SECRET = env_str("RAZORPAY_WEBHOOK_SECRET")
+# The mock gateway takes no real money, so it must be opted into outside dev and test.
+PAYMENTS_ALLOW_MOCK = env_bool("PAYMENTS_ALLOW_MOCK", False)
+PAYMENTS_ALLOW_SIMULATION = False

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Policy {{ policy.number }}</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 10.5pt; color: #1c2430; }
+  h1 { font-size: 16pt; margin: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #c8ced8; padding: 6px 8px; text-align: left; }
+  td.amount { text-align: right; }
+  .muted { color: #5c6673; font-size: 9pt; }
+</style>
+</head>
+<body>
+  <h1>Policy Schedule — {{ policy.product.name }}</h1>
+  <p class="muted">Sample document from a portfolio project. Not a contract of insurance.</p>
+  <table>
+    <tr><th>Policy number</th><td>{{ policy.number }} (version {{ version.version }})</td></tr>
+    <tr><th>Insured</th><td>{{ policy.customer.full_name }}</td></tr>
+    <tr><th>Period</th><td>{{ policy.start_date|date:"d M Y" }} to {{ policy.end_date|date:"d M Y" }}</td></tr>
+    <tr><th>Effective from</th><td>{{ version.effective_from|date:"d M Y" }} — {{ version.reason }}</td></tr>
+    <tr><th>Sum insured / IDV</th><td>₹ {{ version.sum_insured }}</td></tr>
+    {% if policy.vehicle_registration %}<tr><th>Vehicle</th><td>{{ policy.vehicle_registration }}</td></tr>{% endif %}
+  </table>
+  <table>
+    <tr><th>Premium component</th><th>Amount (₹)</th></tr>
+    {% for line in lines %}<tr><td>{{ line.label }}</td><td class="amount">{{ line.amount }}</td></tr>{% endfor %}
+    <tr><td>GST</td><td class="amount">{{ tax }}</td></tr>
+    <tr><th>Total annual premium</th><th>₹ {{ version.total_premium }}</th></tr>
+  </table>
+</body>
+</html>

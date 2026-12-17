@@ -23,3 +23,18 @@ on users. 48 tests pass.
 - The full Aadhaar number is never stored.
 - Rates in the catalogue are illustrative, not any insurer's tariff.
 - GST is a rate rule (motor 18%, individual health 0%), so a tax change needs no deploy.
+
+## Phase 2 — policies, payments, documents, notifications ✅
+**Done:** proposal with underwriting referral, gateway port (Razorpay adapter and mock), signed idempotent
+webhook, refunds, reconciliation, issuance with gapless policy numbers and versions, premium ledger,
+WeasyPrint schedule, email plus mocked SMS/WhatsApp. 61 tests pass; stack re-verified.
+
+**Mocked**
+- Razorpay: the in-process `MockGateway` is used when no keys are set (`PAYMENTS_ALLOW_MOCK`). The real
+  adapter is tested against a stubbed HTTP layer only; it has not been run against the Razorpay sandbox.
+- SMS and WhatsApp providers only log.
+
+**Decisions**
+- Fulfilment is a registry, so `payments` never imports domain apps.
+- Money that cannot be fulfilled (for example a declined proposal) is refunded automatically.
+- PDF rendering refuses every external fetch.
