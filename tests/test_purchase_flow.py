@@ -279,3 +279,22 @@ def test_mock_gateway_must_be_opted_into(settings):
     settings.PAYMENTS_ALLOW_MOCK = False
     with pytest.raises(ImproperlyConfigured):
         get_gateway()
+
+
+@pytest.mark.parametrize("second_start_offset", [0, 3])
+def test_second_payment_for_same_vehicle_is_refunded(
+    catalogue, customer, motor_inputs, second_start_offset, django_capture_on_commit_callbacks
+):
+    """Both proposals were valid when made; only the first one paid may be issued."""
+    today = timezone.localdate()
+    payments = []
+    for offset in (0, second_start_offset):
+        quote = helpers.make_quote(customer, catalogue["motor"], motor_inputs)
+        proposal = helpers.make_proposal(quote, start_date=today + timedelta(days=offset))
+        payments.append(policy_services.start_payment(proposal=proposal))
+    with django_capture_on_commit_callbacks(execute=True):
+        for payment in payments:
+            helpers.pay(payment)
+    assert Policy.objects.count() == 1
+    payments[1].refresh_from_db()
+    assert payments[1].status == PaymentStatus.REFUNDED

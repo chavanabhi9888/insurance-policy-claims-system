@@ -171,6 +171,18 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Motor and health insurance: quotes, policies, claims, payments, reports.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "ClaimStatusEnum": "apps.claims.models.ClaimStatus",
+        "EndorsementStatusEnum": "apps.endorsements.models.EndorsementStatus",
+        "FraudFlagStatusEnum": "apps.fraud.models.FlagStatus",
+        "NotificationStatusEnum": "apps.notifications.models.NotificationStatus",
+        "PaymentStatusEnum": "apps.payments.models.PaymentStatus",
+        "RefundStatusEnum": "apps.payments.models.RefundStatus",
+        "PolicyStatusEnum": "apps.policies.models.PolicyStatus",
+        "ProposalStatusEnum": "apps.policies.models.ProposalStatus",
+        "QuoteStatusEnum": "apps.quotes.models.QuoteStatus",
+        "StatementStatusEnum": "apps.commissions.models.StatementStatus",
+    },
 }
 
 EMAIL_HOST = env_str("EMAIL_HOST")

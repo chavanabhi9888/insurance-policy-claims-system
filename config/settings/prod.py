@@ -10,6 +10,7 @@ if len(SECRET_KEY) < 50:
 
 DEBUG = False
 PAYMENTS_ALLOW_SIMULATION = False
+PAYMENTS_ALLOW_MOCK = False  # never, whatever the environment says
 
 # TLS terminates at the load balancer / Nginx, which sets X-Forwarded-Proto.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

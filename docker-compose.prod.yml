@@ -1,0 +1,34 @@
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Every secret must come from .env; there are no fallbacks here.
+x-prod-env: &prod
+  DJANGO_SETTINGS_MODULE: config.settings.prod
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?set DJANGO_ALLOWED_HOSTS},localhost
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?set RAZORPAY_KEY_ID}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?set RAZORPAY_KEY_SECRET}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:?set RAZORPAY_WEBHOOK_SECRET}
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  kafka:
+    restart: unless-stopped
+    volumes: [kafkadata:/var/lib/kafka/data]
+    environment:
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+  web:
+    environment: *prod
+  worker:
+    environment: *prod
+  beat:
+    environment: *prod
+  nginx:
+    restart: unless-stopped
+
+volumes:
+  kafkadata:

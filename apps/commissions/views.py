@@ -60,6 +60,8 @@ class PaySerializer(serializers.Serializer):
 
 
 def _own_unless_admin(queryset, user):
+    if not user.is_authenticated:  # schema generation
+        return queryset.none()
     if user.role == Role.ADMIN or user.is_superuser:
         return queryset
     return queryset.filter(agent_id=user.pk)
@@ -92,6 +94,7 @@ class StatementListView(generics.ListAPIView):
 class StatementGenerateView(generics.GenericAPIView):
     permission_classes = [has_role(Role.ADMIN)]
     serializer_class = GenerateSerializer
+    queryset = PayoutStatement.objects.none()
 
     @extend_schema(responses={201: StatementSerializer(many=True)})
     def post(self, request):
@@ -104,6 +107,7 @@ class StatementGenerateView(generics.GenericAPIView):
 class StatementPayView(generics.GenericAPIView):
     permission_classes = [has_role(Role.ADMIN)]
     serializer_class = PaySerializer
+    queryset = PayoutStatement.objects.none()
 
     @extend_schema(responses=StatementSerializer)
     def post(self, request, pk):

@@ -28,6 +28,14 @@ def normalise_registration(value: str) -> str:
     return value.replace(" ", "").replace("-", "").upper()
 
 
+def has_overlapping_cover(registration: str, start: date) -> bool:
+    return Policy.objects.filter(
+        vehicle_registration=registration,
+        status__in=[PolicyStatus.ACTIVE, PolicyStatus.RENEWED],
+        end_date__gte=start,
+    ).exists()
+
+
 @transaction.atomic
 def create_proposal(*, quote: Quote, start_date: date, nominee_name: str, nominee_relation: str) -> Proposal:
     quote = (
@@ -50,10 +58,7 @@ def create_proposal(*, quote: Quote, start_date: date, nominee_name: str, nomine
         eligibility.check_renewal_quote(quote, start_date)
     if quote.product.line == ProductLine.MOTOR:
         registration = normalise_registration(quote.inputs["registration_number"])
-        overlapping = Policy.objects.filter(
-            vehicle_registration=registration, status=PolicyStatus.ACTIVE, end_date__gte=start_date
-        )
-        if overlapping.exists():
+        if has_overlapping_cover(registration, start_date):
             raise ConflictError("This vehicle already has cover for that period.", code="overlapping_cover")
 
     reason = referral_reason(quote.product.line, quote.breakdown["factors"], quote.sum_insured)
@@ -125,8 +130,13 @@ def issue_policy(proposal: Proposal) -> Policy:
     registration = (
         normalise_registration(quote.inputs["registration_number"]) if line == ProductLine.MOTOR else ""
     )
+    # Taking the number first locks the counter row until commit, which serialises issuance:
+    # the overlap check below cannot race with another payment for the same vehicle.
+    number = next_number("POL-M" if line == ProductLine.MOTOR else "POL-H")
+    if registration and has_overlapping_cover(registration, start):
+        raise FulfilmentError("Vehicle already has cover for this period")
     policy = Policy.objects.create(
-        number=next_number("POL-M" if line == ProductLine.MOTOR else "POL-H"),
+        number=number,
         proposal=proposal,
         product=quote.product,
         customer=proposal.customer,

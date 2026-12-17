@@ -33,6 +33,9 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings.prod
           DJANGO_SECRET_KEY: ci-only-dummy-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz
+          RAZORPAY_KEY_ID: rzp_test_ci_dummy
+          RAZORPAY_KEY_SECRET: ci-dummy
+          RAZORPAY_WEBHOOK_SECRET: ci-dummy
         run: python manage.py check --deploy --fail-level WARNING
 
   image:

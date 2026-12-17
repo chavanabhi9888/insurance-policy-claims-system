@@ -73,3 +73,15 @@ events visible in Kafka topics, notifications sent by the worker.
 
 **Changed during this phase:** two Phase 3 tests filed two same-day claims on one policy, which the new
 duplicate rule correctly holds. The tests now use different incident dates.
+
+## Phase 6 — hardening ✅
+**Done:** project deploy checks, Nginx admin-login rate limit, production Compose override (boots healthy,
+redirects to HTTPS), Sentry wiring, Locust test with measured results, clean OpenAPI validation,
+deployment guide, security checklist, final README. 126 tests, 96% coverage.
+
+**Fixed in this phase:** the vehicle-overlap check ran only at proposal time, so two paid proposals could
+double-insure a vehicle or strand a captured payment. It now runs again at issuance and refunds; two
+regression tests were written first and seen to fail.
+
+**Not verified:** real Razorpay sandbox, real Sentry DSN, CI on GitHub, AWS/Render deployment.
+`requirements.lock` records the versions tested locally.
