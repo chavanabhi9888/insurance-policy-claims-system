@@ -1,0 +1,9 @@
+{% load web_extras %}
+<div class="scroll"><table>
+  <tr><th>Policy</th><th>Holder</th><th>Valid till</th><th>Status</th><th class="num">Premium</th></tr>
+  {% for p in policies %}
+    <tr><td><a href="{% url 'web:policy' p.pk %}">{{ p.number }}</a><div class="muted">{{ p.product.name }} {{ p.vehicle_registration }}</div></td>
+    <td>{{ p.customer.full_name }}</td><td>{{ p.end_date|date:"d M Y" }}</td>
+    <td><span class="tag {{ p.status|tone }}">{{ p.status|words }}</span></td><td class="num">{{ p.total_premium|inr }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">No policies yet.</td></tr>{% endfor %}
+</table></div>

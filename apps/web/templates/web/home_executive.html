@@ -1,0 +1,24 @@
+{% extends "web/base.html" %}{% load web_extras %}
+{% block content %}
+<h1>Business at a glance</h1>
+<p class="lead">Last 12 months. Numbers that need your attention come first.</p>
+<div class="note {{ summary.loss_tone }}"><strong>Loss ratio {% if summary.loss_ratio is not None %}{{ summary.loss_ratio }}%{% else %}—{% endif %}.</strong> {{ summary.loss_advice }}</div>
+<div class="grid">
+  <div class="card"><div class="muted">Premium written (excl. GST)</div><div class="big">{{ summary.gwp_total|inr }}</div></div>
+  <div class="card"><div class="muted">Active policies</div><div class="big">{{ summary.active_policies }}</div></div>
+  <a class="card" href="{% url 'web:claims' %}"><div class="muted">Claims in progress</div><div class="big">{{ summary.claims.open }}</div><span class="muted">{{ summary.claims.overdue }} overdue · {{ summary.claims.awaiting_payment }} waiting for payment</span></a>
+  <a class="card" href="{% url 'web:approvals' %}"><div class="muted">Fraud flags to review</div><div class="big">{{ summary.open_flags }}</div></a>
+  <a class="card" href="{% url 'web:policies' %}"><div class="muted">Renewals due in 30 days</div><div class="big">{{ summary.renewals_due }}</div></a>
+</div>
+<div class="two">
+  <div class="card"><h2>Premium by business</h2>
+    {% for row in summary.lines %}<div class="field"><div class="actions"><strong>{{ row.line|words }}</strong><span class="muted">{{ row.amount|inr }}</span></div><div class="bar"><span style="width: {{ row.width }}%"></span></div></div>{% empty %}<p class="muted">No premium yet.</p>{% endfor %}
+    <table><tr><th>Line</th><th class="num">Earned</th><th class="num">Claims</th><th class="num">Loss ratio</th></tr>
+    {% for r in summary.loss_rows %}<tr><td>{{ r.line|words }}</td><td class="num">{{ r.earned_premium|inr }}</td><td class="num">{{ r.incurred_claims|inr }}</td><td class="num">{{ r.loss_ratio_percent|default_if_none:"—" }}%</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card"><h2>Top agents</h2><table>
+    {% for a in summary.top_agents %}<tr><td>{{ a.agent__full_name }}<div class="muted">{{ a.policies }} policies</div></td><td class="num">{{ a.premium|inr }}</td></tr>{% empty %}<tr><td class="muted">No agent sales yet.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

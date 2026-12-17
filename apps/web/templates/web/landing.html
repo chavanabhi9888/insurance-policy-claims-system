@@ -1,0 +1,16 @@
+{% extends "web/base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Insurance that is easy to buy and easier to claim.</h1>
+  <p>See your price in seconds, pay online, get your policy instantly and follow every step of a claim.</p>
+  <div class="actions">
+    <a class="btn light" href="{% url 'web:register' %}">Get my price</a>
+    <a class="btn light" href="{% url 'web:login' %}">I already have an account</a>
+  </div>
+</section>
+<div class="grid">
+  <div class="card"><div class="icon">🚗</div><h2>Car insurance</h2><p class="muted">Own damage and third party, no-claim bonus, zero depreciation, engine protect and roadside help.</p></div>
+  <div class="card"><div class="icon">❤️</div><h2>Family health</h2><p class="muted">One floater for the whole family, ₹3 to ₹25 lakh cover, hospital cash and critical illness.</p></div>
+  <div class="card"><div class="icon">🧭</div><h2>Claims you can follow</h2><p class="muted">Upload documents online and always know what happens next.</p></div>
+</div>
+{% endblock %}

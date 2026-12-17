@@ -1,0 +1,12 @@
+{% extends "web/base.html" %}
+{% block content %}
+<h1>Claims</h1><p class="lead">{% if user.role == "SURVEYOR" %}Claims assigned to you.{% else %}Open a claim to see what happens next.{% endif %}</p>
+<div class="card">
+  <label for="status">Show</label>
+  <select id="status" name="status" hx-get="{% url 'web:claims' %}" hx-target="#rows">
+    <option value="">All claims</option>
+    {% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <div id="rows">{% include "web/partials/claim_rows.html" %}</div>
+</div>
+{% endblock %}

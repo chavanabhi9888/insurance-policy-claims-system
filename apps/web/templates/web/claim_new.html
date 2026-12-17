@@ -1,0 +1,6 @@
+{% extends "web/base.html" %}
+{% block content %}
+<div class="card narrow"><h1>Tell us what happened</h1><p class="lead">Policy {{ policy.number }}. We will take it from here.</p>
+  <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Submit claim</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "web/base.html" %}
+{% block content %}
+<h1>{% if kind == "motor" %}Insure your car{% else %}Health cover for your family{% endif %}</h1>
+<p class="lead">Fill in the details. Your price updates as you type.</p>
+<div class="two">
+  <form class="card" method="post" hx-post="{% url 'web:quote-preview' kind %}" hx-trigger="change delay:300ms, keyup delay:600ms" hx-target="#price" hx-swap="innerHTML">
+    {% csrf_token %}
+    {% if kind == "health" %}
+      {{ form.non_field_errors }}
+      {% if form.customer_email %}<div class="field">{{ form.customer_email.label_tag }}{{ form.customer_email }}{{ form.customer_email.errors }}</div>{% endif %}
+      <h2>Who is covered?</h2><p class="muted">Fill only the rows you need.</p>
+      {% for row in form.member_rows %}<div class="row3">{% for f in row %}<div class="field">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}</div>{% endfor %}
+      <div class="field">{{ form.sum_insured.label_tag }}{{ form.sum_insured }}</div>
+      <div class="field">{{ form.city.label_tag }}{{ form.city }}{{ form.city.errors }}</div>
+      <div class="field checks">{{ form.addons.label_tag }}{{ form.addons }}</div>
+    {% else %}
+      {% include "web/partials/fields.html" %}
+    {% endif %}
+    <button>Save quote and continue</button>
+  </form>
+  <aside class="card price" id="price"><h2>Your price</h2><p class="muted">Appears here once the details are complete.</p></aside>
+</div>
+{% endblock %}

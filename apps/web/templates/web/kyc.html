@@ -1,0 +1,10 @@
+{% extends "web/base.html" %}{% load web_extras %}
+{% block content %}
+<div class="card narrow"><h1>Verify your identity</h1>
+  {% if user.kyc_status == "VERIFIED" %}<p class="note good">You are verified. Nothing else to do.</p>
+  {% elif user.kyc_status == "SUBMITTED" %}<p class="note wait">We have your details and are checking them.</p>
+  {% else %}<p class="lead">Needed once, before you buy. We never store your full Aadhaar number.</p>
+    <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Submit</button></form>
+  {% endif %}
+</div>
+{% endblock %}

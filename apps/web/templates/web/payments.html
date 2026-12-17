@@ -1,0 +1,7 @@
+{% extends "web/base.html" %}{% load web_extras %}
+{% block content %}
+<h1>Payments and refunds</h1>
+<div class="card scroll"><table><tr><th>Date</th><th>For</th><th>Status</th><th class="num">Amount</th></tr>
+  {% for p in payments %}<tr><td>{{ p.created_at|date:"d M Y" }}</td><td>{{ p.get_purpose_display }}{% for r in p.refunds.all %}<div class="muted">Refund {{ r.amount|inr }} · {{ r.status|words }}</div>{% endfor %}</td><td><span class="tag {{ p.status|tone }}">{{ p.get_status_display }}</span></td><td class="num">{{ p.amount|inr }}</td></tr>{% empty %}<tr><td colspan="4" class="muted">No payments yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

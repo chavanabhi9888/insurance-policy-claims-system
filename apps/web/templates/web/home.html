@@ -1,0 +1,32 @@
+{% extends "web/base.html" %}{% load web_extras %}
+{% block content %}
+<h1>Hello, {{ user.full_name }}</h1>
+<p class="lead">What would you like to do today?</p>
+{% if user.role == "CUSTOMER" and user.kyc_status != "VERIFIED" %}
+  <div class="note wait">{% if user.kyc_status == "SUBMITTED" %}Your identity check is in progress.{% else %}<a href="{% url 'web:kyc' %}">Verify your identity</a> to be able to buy a policy.{% endif %}</div>
+{% endif %}
+<div class="grid">
+  <a class="card" href="{% url 'web:quote-new' 'motor' %}"><div class="icon">🚗</div><h2>Insure a car</h2><span class="muted">Price in seconds</span></a>
+  <a class="card" href="{% url 'web:quote-new' 'health' %}"><div class="icon">❤️</div><h2>Health cover</h2><span class="muted">For you and your family</span></a>
+  <a class="card" href="{% url 'web:policies' %}"><div class="icon">🧾</div><h2>Claim or renew</h2><span class="muted">Pick a policy to start</span></a>
+</div>
+{% if pending %}
+<div class="card"><h2>Finish your purchase</h2><table>
+  {% for p in pending %}<tr><td><a href="{% url 'web:proposal' p.pk %}">{{ p.quote.number }}</a></td><td><span class="tag {{ p.status|tone }}">{{ p.get_status_display }}</span></td><td class="num">{{ p.quote.total_premium|inr }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+<div class="card"><h2>{% if user.role == "AGENT" %}Policies you sold{% else %}Your policies{% endif %}</h2>
+  {% include "web/partials/policy_rows.html" %}
+</div>
+<div class="card"><h2>Your recent claims</h2>{% include "web/partials/claim_rows.html" %}</div>
+{% if user.role == "AGENT" %}
+<div class="two">
+  <div class="card"><h2>Recent commission</h2><table>
+    {% for c in commissions %}<tr><td>{{ c.policy.number }}</td><td>{{ c.earned_on }}</td><td class="num">{{ c.amount|inr }}</td></tr>{% empty %}<tr><td class="muted">No commission yet.</td></tr>{% endfor %}
+  </table></div>
+  <div class="card"><h2>Monthly statements</h2><table>
+    {% for s in statements %}<tr><td>{{ s.period|date:"M Y" }}</td><td><span class="tag {{ s.status|tone }}">{{ s.status|words }}</span></td><td class="num">{{ s.net_amount|inr }}</td></tr>{% empty %}<tr><td class="muted">No statements yet.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

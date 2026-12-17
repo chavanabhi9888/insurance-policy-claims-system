@@ -1,0 +1,34 @@
+{% extends "web/base.html" %}{% load web_extras %}
+{% block content %}
+<h1>{{ policy.number }}</h1>
+<p class="lead">{{ policy.product.name }} {{ policy.vehicle_registration }} · <span class="tag {{ policy.status|tone }}">{{ policy.status|words }}</span></p>
+{% if renewable %}<div class="note wait actions">{% if days_left >= 0 %}Expires in {{ days_left }} day(s).{% else %}This policy has expired.{% endif %}
+  <form method="post" action="{% url 'web:policy-renew' policy.pk %}">{% csrf_token %}<button>Renew now</button></form></div>{% endif %}
+<div class="actions field">
+  <a class="btn" href="{% url 'web:policy-document' policy.pk %}">Download PDF</a>
+  {% if can_claim %}<a class="btn light" href="{% url 'web:claim-new' policy.pk %}">Make a claim</a>{% endif %}
+</div>
+<div class="two">
+  <div>
+    <div class="card"><h2>Your cover</h2>
+      <p>{{ policy.start_date|date:"d M Y" }} to {{ policy.end_date|date:"d M Y" }} · cover {{ policy.sum_insured|inr }}</p>
+      <table>{% for line in version.breakdown.lines %}<tr><td>{{ line.label }}</td><td class="num">{{ line.amount|inr }}</td></tr>{% endfor %}
+      <tr><th>Total per year</th><th class="num">{{ policy.total_premium|inr }}</th></tr></table></div>
+    {% if claims %}<div class="card"><h2>Claims on this policy</h2>{% include "web/partials/claim_rows.html" %}</div>{% endif %}
+  </div>
+  <div>
+    {% if can_change %}<div class="card"><h2>Change your cover</h2>
+      <form method="post" action="{% url 'web:policy-change' policy.pk %}">{% csrf_token %}
+        <div class="field"><label for="change">What would you like to change?</label><select id="change" name="change" required>
+          <option value="">Choose…</option>
+          {% for a in addable %}<option value="ADD_ADDON:{{ a.code }}">Add {{ a.name }}</option>{% endfor %}
+          {% for a in removable %}<option value="REMOVE_ADDON:{{ a.code }}">Remove {{ a.name }}</option>{% endfor %}
+        </select></div><button class="light">Request change</button></form>
+      <p class="muted">You pay or get back only for the days left.</p></div>{% endif %}
+    {% if changes %}<div class="card"><h2>Changes</h2><table>
+      {% for c in changes %}<tr><td>{{ c.get_endorsement_type_display }}<div class="muted">{{ c.premium_delta_total|inr }}</div></td><td><span class="tag {{ c.status|tone }}">{{ c.get_status_display }}</span>
+        {% if c.status == "PAYMENT_PENDING" and can_change %}<form method="post" action="{% url 'web:endorsement-pay' c.pk %}">{% csrf_token %}<button>Pay (demo)</button></form>{% endif %}</td></tr>{% endfor %}
+    </table></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

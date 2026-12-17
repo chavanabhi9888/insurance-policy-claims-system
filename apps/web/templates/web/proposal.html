@@ -1,0 +1,15 @@
+{% extends "web/base.html" %}{% load web_extras %}
+{% block content %}
+<div class="card narrow"><h1>Payment</h1>
+  <p><span class="tag {{ proposal.status|tone }}">{{ proposal.get_status_display }}</span></p>
+  <div class="big">{{ proposal.quote.total_premium|inr }}</div>
+  <p class="muted">Cover from {{ proposal.start_date|date:"d M Y" }} · nominee {{ proposal.nominee_name }}</p>
+  {% if proposal.status == "PAYMENT_PENDING" %}
+    {% if can_simulate %}<form method="post" action="{% url 'web:proposal-pay' proposal.pk %}">{% csrf_token %}<button>Pay now (demo)</button></form>
+      <p class="muted">Demo mode: no real money moves.</p>
+    {% else %}<p class="note info">Online payment is completed through our payment partner.</p>{% endif %}
+  {% elif proposal.status == "UNDERWRITING_REVIEW" %}<p class="note wait">Our underwriter needs to check this first: {{ proposal.referral_reason }}. Come back shortly.</p>
+  {% elif proposal.status == "ISSUED" %}<a class="btn" href="{% url 'web:policy' proposal.policy.pk %}">View policy</a>
+  {% else %}<p class="note bad">We are unable to offer this cover.</p>{% endif %}
+</div>
+{% endblock %}

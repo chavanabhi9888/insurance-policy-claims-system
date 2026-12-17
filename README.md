@@ -28,6 +28,23 @@ Demo users share the password `Demo-Passw0rd!2026` (override with `seed_data --p
 `admin@`, `underwriter@`, `officer@`, `surveyor@`, `agent@`, and customers such as `aarav@` and `diya@`,
 all at `example.test`.
 
+## Web interface
+
+Open http://localhost:8080/ after seeding. It is server-rendered Django templates with HTMX
+(vendored, so no CDN), using the same services and permission rules as the API. "Harbourleaf
+Insurance" is a fictional brand.
+
+| Sign in as | You can |
+|---|---|
+| `aarav@example.test` (customer) | price and buy a policy, download the PDF, renew, add or remove an add-on, file and track a claim |
+| `officer@`, `surveyor@`, `underwriter@` | work claims and approvals for their role |
+| `admin@example.test` | business dashboard: premium, loss ratio, claims, fraud flags, renewals, top agents |
+
+All demo accounts use the password `Demo-Passw0rd!2026`.
+
+Limits: web payment works only with the mock gateway (no Razorpay checkout screen), and add-on
+changes are the only mid-term change in the UI; other endorsements go through the API.
+
 ## Try the main flow
 
 ```bash

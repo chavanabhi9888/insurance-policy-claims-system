@@ -85,3 +85,10 @@ regression tests were written first and seen to fail.
 
 **Not verified:** real Razorpay sandbox, real Sentry DSN, CI on GitHub, AWS/Render deployment.
 `requirements.lock` records the versions tested locally.
+
+## Phase 7 — web interface ✅
+**Done:** `apps/web` with Django templates and HTMX (landing, sign-up, quote with live price, proposal
+and demo payment, policies, claims, approvals, payments, business dashboard). 136 tests, 96% coverage.
+
+**Not verified:** HTMX interactions in a real browser (tested through the Django test client; layout
+checked with static screenshots). **Not included:** Razorpay checkout screen, endorsements other than add-ons.

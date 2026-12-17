@@ -1,0 +1,6 @@
+{% extends "web/base.html" %}
+{% block content %}
+<div class="card narrow"><h1>Create your account</h1><p class="lead">It takes a minute.</p>
+  <form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Create account</button></form>
+</div>
+{% endblock %}

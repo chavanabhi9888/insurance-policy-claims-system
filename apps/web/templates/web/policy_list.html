@@ -1,0 +1,9 @@
+{% extends "web/base.html" %}
+{% block content %}
+<h1>Policies</h1><p class="lead">Open a policy to download it, claim, change or renew.</p>
+<div class="card">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search policy number, vehicle or name" aria-label="Search policies"
+         hx-get="{% url 'web:policies' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#rows">
+  <div id="rows">{% include "web/partials/policy_rows.html" %}</div>
+</div>
+{% endblock %}

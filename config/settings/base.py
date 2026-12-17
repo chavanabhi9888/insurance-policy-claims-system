@@ -27,6 +27,7 @@ LOCAL_APPS = [
     "apps.events",
     "apps.fraud",
     "apps.reports",
+    "apps.web",
 ]
 
 INSTALLED_APPS = [
@@ -78,6 +79,7 @@ TEMPLATES = [
 DATABASES = {"default": database_config()}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "web:login"
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "guardian.backends.ObjectPermissionBackend",

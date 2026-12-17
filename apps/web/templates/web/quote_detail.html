@@ -1,0 +1,16 @@
+{% extends "web/base.html" %}{% load web_extras %}
+{% block content %}
+<h1>Your quote {{ quote.number }}</h1>
+<p class="lead">Valid until {{ quote.valid_until|date:"d M Y" }} · for {{ quote.customer.full_name }}</p>
+<div class="two">
+  <div class="card"><div class="big">{{ quote.total_premium|inr }}</div><p class="muted">per year · cover {{ quote.sum_insured|inr }}</p>
+    <table>{% for line in quote.breakdown.lines %}<tr><td>{{ line.label }}</td><td class="num">{{ line.amount|inr }}</td></tr>{% endfor %}
+    <tr><td>GST</td><td class="num">{{ quote.tax_amount|inr }}</td></tr></table></div>
+  <div class="card">
+    {% if quote.status != "OPEN" %}<p class="note info">This quote has already been used.</p>
+    {% elif quote.is_expired %}<p class="note wait">This quote has expired. Please get a new one.</p>
+    {% elif needs_kyc %}<p class="note wait">Identity must be verified first.{% if user.role == "CUSTOMER" %} <a href="{% url 'web:kyc' %}">Verify now</a>{% endif %}</p>
+    {% else %}<h2>Buy this cover</h2><form method="post">{% csrf_token %}{% include "web/partials/fields.html" %}<button>Continue to payment</button></form>{% endif %}
+  </div>
+</div>
+{% endblock %}

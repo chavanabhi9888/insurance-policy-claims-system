@@ -1,0 +1,4 @@
+<div class="actions">
+  <button hx-post="{% url 'web:approval-decide' kind pk %}" hx-vals='{"decision": "approve"}' hx-target="closest tr">{{ yes }}</button>
+  <button class="danger" hx-post="{% url 'web:approval-decide' kind pk %}" hx-vals='{"decision": "reject"}' hx-target="closest tr" hx-confirm="Are you sure?">{{ no }}</button>
+</div>
