@@ -66,6 +66,19 @@ services:
       timeout: 10s
       retries: 20
 
+  # Creates the event topics once, so the first publish does not race broker auto-creation.
+  kafka-init:
+    image: apache/kafka:3.9.0
+    depends_on:
+      kafka: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for event in quote_created policy_issued endorsement_done claim_registered claim_settled; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic insurance.$$event --partitions 3 --replication-factor 1 || exit 1
+        done
+
   web:
     <<: *app
     command: web
@@ -81,7 +94,9 @@ services:
   worker:
     <<: *app
     command: worker
-    depends_on: { web: { condition: service_healthy } }
+    depends_on:
+      web: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
 
   beat:
     <<: *app
