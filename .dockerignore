@@ -1,0 +1,11 @@
+.git
+.env
+.venv
+__pycache__
+*.pyc
+media
+staticfiles
+htmlcov
+.coverage
+.pytest_cache
+.ruff_cache

@@ -1,0 +1,16 @@
+Django~=5.2.0
+djangorestframework~=3.16
+djangorestframework-simplejwt~=5.5
+django-filter>=25,<27
+django-fsm-2~=4.0
+django-guardian>=2.4,<4
+django-simple-history~=3.8
+drf-spectacular>=0.28,<0.31
+celery[redis]~=5.5
+redis>=5,<7
+psycopg[binary]~=3.2
+kafka-python~=2.2
+weasyprint>=63,<71
+requests~=2.32
+gunicorn>=23
+sentry-sdk~=2.20
