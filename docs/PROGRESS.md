@@ -38,3 +38,17 @@ WeasyPrint schedule, email plus mocked SMS/WhatsApp. 61 tests pass; stack re-ver
 - Fulfilment is a registry, so `payments` never imports domain apps.
 - Money that cannot be fulfilled (for example a declined proposal) is refunded automatically.
 - PDF rendering refuses every external fetch.
+
+## Phase 3 — claims ✅
+**Done:** `django-fsm` state machine (protected status), FNOL to closure, document upload with size,
+extension and magic-byte checks, authenticated downloads, surveyor assignment with per-object access,
+policy-then-claim row locks, authority limits, SLA timers, timeline and field-level audit history.
+75 tests pass, including two multi-threaded Postgres race tests.
+
+**Decisions**
+- Payable = assessed, less parts depreciation (without zero-dep) and compulsory deductible, capped at the
+  sum insured remaining after other approved claims.
+- The cover in force on the incident date (policy version) decides add-ons and sum insured.
+- Uploads are never served by Nginx.
+
+**Not modelled:** third-party liability claims, cashless hospital flow, virus scanning of uploads.

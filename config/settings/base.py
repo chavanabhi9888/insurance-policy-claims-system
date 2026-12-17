@@ -18,6 +18,7 @@ LOCAL_APPS = [
     "apps.notifications",
     "apps.payments",
     "apps.policies",
+    "apps.claims",
 ]
 
 INSTALLED_APPS = [
@@ -105,6 +106,7 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE: dict = {
     "reconcile-payments": {"task": "apps.payments.tasks.reconcile_payments", "schedule": 15 * 60},
+    "claim-sla-breaches": {"task": "apps.claims.tasks.flag_sla_breaches", "schedule": 15 * 60},
 }
 
 KAFKA_BOOTSTRAP_SERVERS = env_list("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
@@ -184,3 +186,14 @@ RAZORPAY_WEBHOOK_SECRET = env_str("RAZORPAY_WEBHOOK_SECRET")
 # The mock gateway takes no real money, so it must be opted into outside dev and test.
 PAYMENTS_ALLOW_MOCK = env_bool("PAYMENTS_ALLOW_MOCK", False)
 PAYMENTS_ALLOW_SIMULATION = False
+
+# Hours a claim may sit in each state before it breaches SLA.
+CLAIM_SLA_HOURS = {
+    "FNOL": 24,
+    "DOCUMENTS_PENDING": 168,
+    "SURVEY": 72,
+    "ASSESSMENT": 48,
+    "APPROVED": 72,
+}
+CLAIM_OFFICER_AUTHORITY_LIMIT = env_int("CLAIM_OFFICER_AUTHORITY_LIMIT", 500000)
+CLAIM_DOCUMENT_MAX_BYTES = env_int("CLAIM_DOCUMENT_MAX_BYTES", 5 * 1024 * 1024)

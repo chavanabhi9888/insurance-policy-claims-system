@@ -5,7 +5,7 @@ Back-office roles see everything of the kinds their job needs.
 """
 
 from django.db.models import Model, QuerySet
-from guardian.shortcuts import assign_perm, get_objects_for_user
+from guardian.shortcuts import assign_perm, get_objects_for_user, remove_perm
 
 
 def grant_view(obj: Model, *users) -> None:
@@ -14,7 +14,13 @@ def grant_view(obj: Model, *users) -> None:
         assign_perm(f"{obj._meta.app_label}.{codename}", user, obj)
 
 
+def revoke_view(obj: Model, user) -> None:
+    remove_perm(f"{obj._meta.app_label}.view_{obj._meta.model_name}", user, obj)
+
+
 def visible_to(queryset: QuerySet, user, *, staff_roles: tuple[str, ...]) -> QuerySet:
+    if not user.is_authenticated:  # schema generation
+        return queryset.none()
     if user.role in staff_roles or user.is_superuser:
         return queryset
     opts = queryset.model._meta
