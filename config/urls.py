@@ -4,7 +4,11 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.common.health import liveness, readiness
 
-api_v1: list = []
+api_v1 = [
+    path("", include("apps.accounts.urls")),
+    path("", include("apps.products.urls")),
+    path("", include("apps.quotes.urls")),
+]
 
 urlpatterns = [
     path("admin/", admin.site.urls),
