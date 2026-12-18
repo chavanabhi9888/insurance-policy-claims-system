@@ -130,7 +130,7 @@ docker compose run --rm test pytest --cov       # real PostgreSQL; fails under 8
 docker compose run --rm test ruff check .
 ```
 
-Last local run: **126 tests passed, 96% line and branch coverage.** The suite includes hand-computed premium
+Last local run: **141 tests passed, 96% line and branch coverage.** The suite includes hand-computed premium
 cases, webhook idempotency, multi-threaded approval races, N+1 query guards and object-permission checks.
 
 `manage.py check --deploy` under production settings reports no security warnings.
