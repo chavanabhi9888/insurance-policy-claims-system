@@ -12,6 +12,7 @@ from apps.endorsements.models import Endorsement
 from apps.fraud.models import FraudFlag
 from apps.policies.models import Policy, Proposal
 from apps.quotes.models import Quote
+from apps.web.selectors import cached_executive_summary
 from apps.web.templatetags.web_extras import inr, tone, words
 from tests import helpers
 from tests.factories import PASSWORD, UserFactory
@@ -232,3 +233,36 @@ def test_executive_and_agent_home(client, policy, admin_user, agent):
     assert "Recent commission" in client.get("/app/").content.decode()
     assert "Customer&#x27;s email" in client.get("/app/quote/motor/").content.decode()
     assert agent.role == Role.AGENT
+
+
+# ---------- speed ----------
+def test_dashboard_figures_are_cached_briefly(client, admin_user, settings, django_assert_num_queries):
+    settings.EXECUTIVE_SUMMARY_TTL = 60
+    as_user(client, admin_user)
+    assert client.get("/app/").status_code == 200  # fills the cache
+    # a second view only needs the session and the user, none of the report queries
+    with django_assert_num_queries(0):
+        cached_executive_summary()
+    assert client.get("/app/").status_code == 200
+
+
+def test_dashboard_cache_can_be_switched_off(admin_user, settings):
+    from django.core.cache import cache
+
+    settings.EXECUTIVE_SUMMARY_TTL = 0
+    cached_executive_summary()
+    assert cache.get("web:executive-summary") is None
+
+
+def test_sessions_are_served_from_the_cache():
+    from django.conf import settings as live
+
+    assert live.SESSION_ENGINE == "django.contrib.sessions.backends.cached_db"
+
+
+def test_nginx_compresses_text_and_caches_hashed_files_for_a_year():
+    from pathlib import Path
+
+    conf = (Path(__file__).resolve().parent.parent / "docker/nginx/default.conf").read_text()
+    assert "gzip on;" in conf
+    assert "expires 1y;" in conf and "immutable" in conf

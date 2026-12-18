@@ -40,7 +40,7 @@ from apps.renewals import rules as renewal_rules
 from apps.renewals import services as renewals
 
 from . import forms
-from .selectors import executive_summary
+from .selectors import cached_executive_summary
 from .utils import error_text, page
 
 SELLERS = (Role.CUSTOMER, Role.AGENT, Role.ADMIN)
@@ -105,7 +105,7 @@ def logout_view(request):
 def home(request):
     user = request.user
     if user.role == Role.ADMIN or user.is_superuser:
-        summary = executive_summary()
+        summary = cached_executive_summary()
         # the gauge runs from 0% to 200%, so break-even sits in the middle
         meter = min(float(summary["loss_ratio"] or 0) / 2, 100)
         return render(request, "web/home_executive.html", {"summary": summary, "meter": round(meter, 1)})

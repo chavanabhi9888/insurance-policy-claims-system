@@ -23,6 +23,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {"anon": "10000/min", "user": "10000/min", "login": "10000/min"},
 }
 PAYMENTS_ALLOW_MOCK = True
+EXECUTIVE_SUMMARY_TTL = 0  # tests see fresh figures; one test turns caching on
 
 # tests do not run collectstatic, so there is no manifest to look names up in
 STORAGES = {

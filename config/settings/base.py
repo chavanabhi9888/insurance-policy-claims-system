@@ -112,6 +112,11 @@ MEDIA_ROOT = Path(env_str("MEDIA_ROOT", str(BASE_DIR / "media")))
 
 REDIS_URL = env_str("REDIS_URL", "redis://localhost:6379/0")
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
+# Sessions are read from Redis first and written through to the database, so a page view
+# no longer costs a session query.
+SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+# The leadership dashboard scans a year of premium and claims; show a result up to this old.
+EXECUTIVE_SUMMARY_TTL = env_int("EXECUTIVE_SUMMARY_TTL", 60)
 
 CELERY_BROKER_URL = env_str("CELERY_BROKER_URL", "redis://localhost:6379/1")
 CELERY_TASK_IGNORE_RESULT = True

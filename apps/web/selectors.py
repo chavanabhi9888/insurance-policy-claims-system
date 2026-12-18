@@ -3,6 +3,8 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
@@ -64,3 +66,11 @@ def executive_summary() -> dict:
         .annotate(policies=Count("pk"), premium=Sum("net_premium"))
         .order_by("-premium")[:5],
     }
+
+
+def cached_executive_summary() -> dict:
+    """The dashboard figures, recomputed at most once per EXECUTIVE_SUMMARY_TTL seconds."""
+    ttl = settings.EXECUTIVE_SUMMARY_TTL
+    if not ttl:
+        return executive_summary()
+    return cache.get_or_set("web:executive-summary", executive_summary, ttl)
